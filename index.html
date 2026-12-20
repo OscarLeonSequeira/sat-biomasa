@@ -2,18 +2,22 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>SAT BIOMASA</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg">
 <meta name="theme-color" content="#c2410c">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAT BIOMASA">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--acc:#c2410c;--line:#e4e2dc;--ok:#15803d;--warn:#b45309}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{position:sticky;top:0;background:var(--bg);padding:12px 16px 10px;border-bottom:1px solid var(--line);z-index:2}
+body{margin:0;padding-bottom:env(safe-area-inset-bottom);-webkit-text-size-adjust:100%;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);z-index:2}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 h1{font-size:18px;margin:0;letter-spacing:.02em;flex:1}
 h1 span{color:var(--acc)}
@@ -51,6 +55,10 @@ input[type=text],input[type=email],input[type=password],input[type=tel]{width:10
 .link{color:var(--acc);cursor:pointer;text-decoration:underline;background:none;border:0;font-size:15px;padding:0}
 .aviso{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;background:#fff7ed;border:1px solid #fed7aa}
 .hidden{display:none!important}
+#instalar{background:#1d1d1b;color:#fff;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center}
+#instalar b{flex:1}#instalar button{border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer}#instalar .x{background:none;color:#fff;font-size:18px;padding:0 4px}
+.offline{background:#fef3c7;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;font-size:13px;margin:8px 0}
+@media (max-width:520px){.top{flex-wrap:wrap}.top h1{flex-basis:100%;font-size:17px}.top button{flex:1;padding:8px 6px}.box{margin:12px;padding:18px}.card{padding:12px}table{font-size:13px}td,th{padding:5px 4px}td.c{white-space:normal}}
 .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0 14px}
 .res div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
 .res b{display:block;font-size:22px}
@@ -70,6 +78,7 @@ select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);
 </style>
 </head>
 <body>
+<div id="instalar" class="hidden"><b id="instTxt">Instala SAT BIOMASA en tu móvil y consúltala en cualquier sitio, también sin cobertura.</b><button id="bInstalar">Instalar</button><button class="x" id="bInstX" aria-label="Cerrar">×</button></div>
 
 <section id="vAuth" class="hidden">
   <div class="box">
@@ -235,7 +244,7 @@ $('#bReg').onclick=async()=>{
     ME=j.user;route();
   }catch(e){$('#eReg').textContent=e.message}
 };
-async function salir(){await api('/api/auth?a=logout',{}).catch(()=>{});ME=null;DATA=[];route()}
+async function salir(){await api('/api/auth?a=logout',{}).catch(()=>{});ME=null;DATA=[];LS.del('satb_me');LS.del('satb_docs');route()}
 $('#bSalir').onclick=salir;$('#bSalir2').onclick=salir;$('#bSalir3').onclick=salir;
 $('#bRecargar').onclick=()=>init();
 
@@ -304,10 +313,13 @@ function buscar(){
 $('#list').addEventListener('click',e=>{const h=e.target.closest('h2');if(h)h.parentElement.classList.toggle('open')});
 $('#q').addEventListener('input',()=>{clearTimeout(window._t);window._t=setTimeout(buscar,150)});
 $('#f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;document.querySelectorAll('#f button').forEach(x=>x.classList.toggle('on',x===b));buscar()});
+const LS={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>localStorage.removeItem(k)};
 function cargarDocs(){
-  api('/api/docs').then(j=>{DATA=j.map(prep);buscar()}).catch(e=>{
-    if(e.status===401||e.status===402)return init();
-    $('#info').textContent='No se pudieron cargar los datos.';
+  api('/api/docs').then(j=>{DATA=j.map(prep);buscar();LS.set('satb_docs',{id:ME.id,t:Date.now(),d:j})}).catch(e=>{
+    if(e.status===401||e.status===402){LS.del('satb_docs');return init()}
+    const c=LS.get('satb_docs');
+    if(c&&c.id===ME.id){DATA=c.d.map(prep);buscar();$('#avisoCuota').insertAdjacentHTML('afterbegin','<div class="offline">Sin conexión: estás viendo la copia guardada en este móvil ('+fmt(new Date(c.t).toISOString())+').</div>')}
+    else $('#info').textContent='No se pudieron cargar los datos. Comprueba la conexión.';
   });
 }
 
@@ -399,9 +411,23 @@ $('#usuarios').addEventListener('click',async e=>{
 });
 
 async function init(){
-  try{const j=await api('/api/auth');ME=j.user}catch(e){ME=null}
+  try{const j=await api('/api/auth');ME=j.user;if(ME&&ME.acceso)LS.set('satb_me',ME);else LS.del('satb_me')}
+  catch(e){ // sin cobertura: usa la última sesión válida guardada en el móvil, si su acceso sigue en vigor
+    const m=LS.get('satb_me');ME=m&&(m.estado==='admin'||new Date(m.hasta)>new Date())?m:null;
+  }
   route();
 }
+// ---------- App en el móvil ----------
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+let instEvt=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const instCerrado=()=>LS.get('satb_inst_x')&&Date.now()-LS.get('satb_inst_x')<7*864e5;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(!instCerrado())$('#instalar').classList.remove('hidden')});
+if(iOS&&!standalone&&!instCerrado()){$('#instTxt').innerHTML='Instala SAT BIOMASA: pulsa <b>Compartir</b> ⬆️ y luego <b>Añadir a pantalla de inicio</b>.';$('#bInstalar').classList.add('hidden');$('#instalar').classList.remove('hidden')}
+$('#bInstalar').onclick=async()=>{if(!instEvt)return;instEvt.prompt();await instEvt.userChoice;instEvt=null;$('#instalar').classList.add('hidden')};
+$('#bInstX').onclick=()=>{LS.set('satb_inst_x',Date.now());$('#instalar').classList.add('hidden')};
+addEventListener('appinstalled',()=>$('#instalar').classList.add('hidden'));
 init();
 </script>
 </body>
