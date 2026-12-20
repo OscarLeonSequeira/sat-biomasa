@@ -1,0 +1,101 @@
+// Utilidades comunes: base de datos (Vercel Blob privado), sesiones y reglas de acceso.
+import { put, get, list, del } from '@vercel/blob';
+import crypto from 'node:crypto';
+
+export const PRUEBA_DIAS = 10;
+export const PRECIOS = { mes: 6.05, anio: 60.5 }; // 5 €/mes y 50 €/año + 21 % IVA
+const DIA = 86400000;
+
+// ---------- Base de datos ----------
+export async function leer(path) {
+  const r = await get(path, { access: 'private', useCache: false });
+  if (!r || !r.stream) return null;
+  const txt = await new Response(r.stream).text();
+  try { return JSON.parse(txt); } catch { return null; }
+}
+export async function guardar(path, obj) {
+  await put(path, JSON.stringify(obj), {
+    access: 'private', addRandomSuffix: false, allowOverwrite: true,
+    contentType: 'application/json', cacheControlMaxAge: 60,
+  });
+}
+export async function borrar(path) { await del(path); }
+export async function listar(prefix) {
+  const out = []; let cursor;
+  do {
+    const r = await list({ prefix, cursor, limit: 1000 });
+    out.push(...r.blobs.map(b => b.pathname)); cursor = r.hasMore ? r.cursor : null;
+  } while (cursor);
+  return out;
+}
+
+// ---------- Usuarios ----------
+export const idDe = email => crypto.createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 24);
+export const rutaUser = id => `users/${id}.json`;
+export function hashPass(pass, salt = crypto.randomBytes(16).toString('hex')) {
+  return { salt, hash: crypto.scryptSync(pass, salt, 64).toString('hex') };
+}
+export function passOk(u, pass) {
+  const h = crypto.scryptSync(pass, u.salt, 64);
+  const a = Buffer.from(u.hash, 'hex');
+  return a.length === h.length && crypto.timingSafeEqual(a, h);
+}
+
+// Estado de acceso de un usuario
+export function estado(u, ahora = Date.now()) {
+  if (u.admin) return { acceso: true, estado: 'admin' };
+  if (u.bloqueado) return { acceso: false, estado: 'bloqueado' };
+  if (!u.verificado) return { acceso: false, estado: 'pendiente' };
+  const finPrueba = new Date(u.verificado).getTime() + PRUEBA_DIAS * DIA;
+  const pagado = u.pagadoHasta ? new Date(u.pagadoHasta).getTime() : 0;
+  const hasta = Math.max(finPrueba, pagado);
+  const enPrueba = pagado < finPrueba;
+  return {
+    acceso: hasta > ahora,
+    estado: hasta > ahora ? (enPrueba ? 'prueba' : 'pagando') : 'caducado',
+    hasta: new Date(hasta).toISOString(),
+    dias: Math.ceil((hasta - ahora) / DIA),
+  };
+}
+export function publico(u) {
+  const { hash, salt, ...rest } = u;
+  return { ...rest, ...estado(u) };
+}
+
+// ---------- Sesión (cookie firmada) ----------
+const SECRET = () => {
+  const s = process.env.SESSION_SECRET;
+  if (!s) throw new Error('Falta SESSION_SECRET');
+  return s;
+};
+const firma = v => crypto.createHmac('sha256', SECRET()).update(v).digest('base64url');
+export function cookieSesion(id) {
+  const exp = Date.now() + 60 * DIA;
+  const v = `${id}.${exp}`;
+  return `s=${v}.${firma(v)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 86400}`;
+}
+export const cookieFuera = 's=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+export function idSesion(req) {
+  const m = /(?:^|;\s*)s=([^;]+)/.exec(req.headers.cookie || '');
+  if (!m) return null;
+  const [id, exp, sig] = m[1].split('.');
+  if (!id || !exp || !sig) return null;
+  const esperado = firma(`${id}.${exp}`);
+  if (sig.length !== esperado.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(esperado))) return null;
+  if (Number(exp) < Date.now()) return null;
+  return id;
+}
+export async function usuarioSesion(req) {
+  const id = idSesion(req);
+  if (!id) return null;
+  return await leer(rutaUser(id));
+}
+
+export function json(res, status, obj, headers = {}) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'private, no-store');
+  for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+  res.end(JSON.stringify(obj));
+}
+export const limpio = (v, max = 120) => (typeof v === 'string' ? v.trim().slice(0, max) : '');

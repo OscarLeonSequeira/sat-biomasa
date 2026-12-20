@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>SAT BIOMASA · piloto</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<title>SAT BIOMASA</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
 <meta name="theme-color" content="#c2410c">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--acc:#c2410c;--line:#e4e2dc}
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--acc:#c2410c;--line:#e4e2dc;--ok:#15803d;--warn:#b45309}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{position:sticky;top:0;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line);z-index:2}
-h1{font-size:18px;margin:0 0 8px;letter-spacing:.02em}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px 10px;border-bottom:1px solid var(--line);z-index:2}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+h1{font-size:18px;margin:0;letter-spacing:.02em;flex:1}
 h1 span{color:var(--acc)}
-#q{width:100%;padding:12px 14px;font-size:17px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.top button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:14px;cursor:pointer}
+#q,#qa{width:100%;padding:12px 14px;font-size:17px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer}
 .filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -36,12 +38,80 @@ td.c{font-weight:700;white-space:nowrap}
 mark{background:#fff1a8}
 a.src{display:inline-block;margin-top:6px;color:var(--acc);font-weight:600;text-decoration:none}
 footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
+footer a{color:var(--mut)}
+.box{max-width:460px;margin:30px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+.box h2{margin:0 0 6px;font-size:22px}
+.box p{color:var(--mut);margin:6px 0 14px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 3px}
+input[type=text],input[type=email],input[type=password],input[type=tel]{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:400;margin-top:14px}
+.btn{display:block;width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.err{color:#b91c1c;font-size:14px;min-height:20px;margin-top:8px}
+.link{color:var(--acc);cursor:pointer;text-decoration:underline;background:none;border:0;font-size:15px;padding:0}
+.aviso{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;background:#fff7ed;border:1px solid #fed7aa}
+.hidden{display:none!important}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0 14px}
+.res div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+.res b{display:block;font-size:22px}
+.res span{font-size:12px;color:var(--mut)}
+.u{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.u .acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.u .acc button,.u select{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+.u .acc button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eee}
+.st.prueba{background:#dbeafe;color:#1d4ed8}.st.pagando{background:#dcfce7;color:var(--ok)}.st.caducado,.st.bloqueado{background:#fee2e2;color:#b91c1c}.st.pendiente{background:#fef3c7;color:var(--warn)}.st.admin{background:#ede9fe;color:#6d28d9}
+.hist{font-size:12px;color:var(--mut);margin-top:6px}
 </style>
 </head>
 <body>
+
+<section id="vAuth" class="hidden">
+  <div class="box">
+    <h2>SAT <span style="color:var(--acc)">BIOMASA</span></h2>
+    <p>Base técnica de estufas y calderas de biomasa para servicios técnicos: alarmas con causa y solución, recetas de parámetros, códigos de acceso y manuales.</p>
+    <div id="fLogin">
+      <label>Email</label><input id="lEmail" type="email" autocomplete="email">
+      <label>Contraseña</label><input id="lPass" type="password" autocomplete="current-password">
+      <button class="btn" id="bLogin">Entrar</button>
+      <div class="err" id="eLogin"></div>
+      <p>¿Aún no tienes cuenta? <button class="link" id="aReg">Regístrate como servicio técnico</button><br><small>10 días gratis desde que verificamos tu empresa. Después, 5 € + IVA al mes.</small></p>
+      <p><small>¿Has olvidado la contraseña? Escríbenos por WhatsApp al 626 323 901 y te damos una nueva.</small></p>
+    </div>
+    <div id="fReg" class="hidden">
+      <label>Nombre y apellidos</label><input id="rNombre" type="text" autocomplete="name">
+      <label>Empresa</label><input id="rEmpresa" type="text" autocomplete="organization">
+      <label>CIF / NIF</label><input id="rCif" type="text">
+      <label>Nº de registro de empresa instaladora o carné RITE</label><input id="rRegistro" type="text">
+      <label>Teléfono</label><input id="rTel" type="tel" autocomplete="tel">
+      <label>Provincia</label><input id="rProvincia" type="text">
+      <label>Email</label><input id="rEmail" type="email" autocomplete="email">
+      <label>Contraseña (mínimo 8 caracteres)</label><input id="rPass" type="password" autocomplete="new-password">
+      <div id="rAdminW" class="hidden"><label>Código de administrador</label><input id="rCodigo" type="text"></div>
+      <label class="chk"><input id="rAcepto" type="checkbox"> <span>Acepto las <a href="/privacidad.html" target="_blank">condiciones y la política de privacidad</a>.</span></label>
+      <button class="btn" id="bReg">Crear cuenta</button>
+      <div class="err" id="eReg"></div>
+      <p><button class="link" id="aLogin">Ya tengo cuenta</button></p>
+    </div>
+  </div>
+</section>
+
+<section id="vEspera" class="hidden">
+  <div class="box">
+    <div id="esperaTxt"></div>
+    <button class="btn sec" id="bRecargar">Comprobar de nuevo</button>
+    <button class="btn sec" id="bSalir2">Salir</button>
+  </div>
+</section>
+
+<section id="vApp" class="hidden">
 <header>
-  <h1>SAT <span>BIOMASA</span> · piloto privado</h1>
-  <input id="q" type="search" placeholder="Busca marca, modelo, código (Er12, A03…) o síntoma" autocomplete="off" autofocus>
+  <div class="top">
+    <h1>SAT <span>BIOMASA</span></h1>
+    <button id="bAdmin" class="hidden">Panel</button>
+    <button id="bSalir">Salir</button>
+  </div>
+  <input id="q" type="search" placeholder="Busca marca, modelo, código (Er12, A03…) o síntoma" autocomplete="off">
   <div class="filters" id="f">
     <button data-f="" class="on">Todo</button>
     <button data-f="sat">Fichas SAT</button>
@@ -51,12 +121,99 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:20px}
   </div>
 </header>
 <main>
+  <div id="avisoCuota"></div>
   <div id="info">Cargando…</div>
   <div id="list"></div>
 </main>
-<footer>Uso exclusivo de servicios técnicos. Las Fichas SAT son orientativas: confirma siempre con el documento oficial.</footer>
+</section>
+
+<section id="vAdmin" class="hidden">
+<header>
+  <div class="top">
+    <h1>Panel · <span>Técnicos y cuotas</span></h1>
+    <button id="bVolver">Buscador</button>
+  </div>
+  <input id="qa" type="search" placeholder="Buscar técnico por nombre, empresa, email, CIF o provincia">
+  <div class="filters" id="fa">
+    <button data-f="" class="on">Todos</button>
+    <button data-f="pendiente">Por verificar</button>
+    <button data-f="prueba">En prueba</button>
+    <button data-f="pagando">Pagando</button>
+    <button data-f="caducado">Sin pagar</button>
+  </div>
+</header>
+<main>
+  <div class="res" id="resumen"></div>
+  <div id="usuarios">Cargando…</div>
+</main>
+</section>
+
+<footer>Uso exclusivo de servicios técnicos. Las Fichas SAT son orientativas: confirma siempre con el documento oficial. · <a href="/privacidad.html">Privacidad y condiciones</a> · <a href="https://nuevasenergias.es/?utm_source=satbiomasa" target="_blank" rel="noopener">Recambios en nuevasenergias.es</a></footer>
+
 <script>
+const TEL='626 323 901';
 const $=s=>document.querySelector(s);
+const show=id=>{for(const s of ['vAuth','vEspera','vApp','vAdmin'])$('#'+s).classList.toggle('hidden',s!==id)};
+const fmt=iso=>iso?new Date(iso).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):'—';
+const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+async function api(url,body){
+  const r=await fetch(url,body===undefined?{credentials:'same-origin'}:{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw Object.assign(new Error(j.error||'Error '+r.status),{status:r.status,data:j});
+  return j;
+}
+let ME=null;
+
+$('#aReg').onclick=()=>{$('#fLogin').classList.add('hidden');$('#fReg').classList.remove('hidden')};
+$('#aLogin').onclick=()=>{$('#fReg').classList.add('hidden');$('#fLogin').classList.remove('hidden')};
+if(location.hash==='#admin'){$('#rAdminW').classList.remove('hidden');$('#fLogin').classList.add('hidden');$('#fReg').classList.remove('hidden')}
+$('#bLogin').onclick=async()=>{
+  $('#eLogin').textContent='';
+  try{const j=await api('/api/auth?a=login',{email:$('#lEmail').value,pass:$('#lPass').value});ME=j.user;route()}
+  catch(e){$('#eLogin').textContent=e.message}
+};
+$('#lPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bLogin').click()});
+$('#bReg').onclick=async()=>{
+  $('#eReg').textContent='';
+  const v=id=>$('#'+id).value;
+  try{
+    const j=await api('/api/auth?a=register',{nombre:v('rNombre'),empresa:v('rEmpresa'),cif:v('rCif'),registro:v('rRegistro'),tel:v('rTel'),provincia:v('rProvincia'),email:v('rEmail'),pass:v('rPass'),codigo:v('rCodigo'),acepto:$('#rAcepto').checked});
+    ME=j.user;route();
+  }catch(e){$('#eReg').textContent=e.message}
+};
+async function salir(){await api('/api/auth?a=logout',{}).catch(()=>{});ME=null;DATA=[];route()}
+$('#bSalir').onclick=salir;$('#bSalir2').onclick=salir;
+$('#bRecargar').onclick=()=>init();
+
+function pagarTxt(){
+  return '<p><b>Cómo pagar:</b> haz un Bizum al <b>'+TEL+'</b> con el concepto <b>SAT '+esc(ME.email)+'</b>.</p>'+
+    '<p>Cuota mensual: <b>'+eur(6.05)+'</b> (5 € + IVA) · Anual: <b>'+eur(60.5)+'</b> (50 € + IVA, dos meses gratis).</p>'+
+    '<p>En cuanto lo veamos lo apuntamos y se activa tu acceso. Si prefieres transferencia o factura, escríbenos por WhatsApp al mismo número.</p>';
+}
+function route(){
+  if(!ME)return show('vAuth');
+  if(ME.estado==='pendiente'){
+    $('#esperaTxt').innerHTML='<h2>Cuenta creada</h2><p>Gracias, '+esc(ME.nombre||'')+'. Estamos comprobando tu empresa en el registro de instaladores. En cuanto la verifiquemos empiezan tus <b>10 días gratis</b>.</p><p>Suele estar en menos de 24 horas laborables. Si tienes prisa, escríbenos por WhatsApp al <b>'+TEL+'</b>.</p>';
+    return show('vEspera');
+  }
+  if(ME.estado==='bloqueado'){
+    $('#esperaTxt').innerHTML='<h2>Cuenta desactivada</h2><p>Contacta con nosotros por WhatsApp al <b>'+TEL+'</b>.</p>';
+    return show('vEspera');
+  }
+  if(!ME.acceso){
+    $('#esperaTxt').innerHTML='<h2>Tu acceso ha caducado</h2><p>Tu '+(ME.pagadoHasta?'cuota':'prueba gratis')+' terminó el '+fmt(ME.hasta)+'. Tus datos siguen guardados.</p>'+pagarTxt();
+    return show('vEspera');
+  }
+  $('#bAdmin').classList.toggle('hidden',!ME.admin);
+  let av='';
+  if(ME.estado==='prueba')av='<div class="aviso">Prueba gratis: te quedan <b>'+ME.dias+' día'+(ME.dias===1?'':'s')+'</b> (hasta el '+fmt(ME.hasta)+'). <button class="link" id="verPago">Cómo pagar para seguir</button><div id="pagoTxt" class="hidden">'+pagarTxt()+'</div></div>';
+  else if(ME.estado==='pagando'&&ME.dias<=5)av='<div class="aviso">Tu cuota vence el <b>'+fmt(ME.hasta)+'</b>. <button class="link" id="verPago">Renovar</button><div id="pagoTxt" class="hidden">'+pagarTxt()+'</div></div>';
+  $('#avisoCuota').innerHTML=av;
+  const vp=$('#verPago');if(vp)vp.onclick=()=>$('#pagoTxt').classList.toggle('hidden');
+  show('vApp');
+  if(!DATA.length)cargarDocs();
+}
+
 let DATA=[],filtro='';
 const norm=s=>(s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -92,7 +249,67 @@ function buscar(){
 $('#list').addEventListener('click',e=>{const h=e.target.closest('h2');if(h)h.parentElement.classList.toggle('open')});
 $('#q').addEventListener('input',()=>{clearTimeout(window._t);window._t=setTimeout(buscar,150)});
 $('#f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;document.querySelectorAll('#f button').forEach(x=>x.classList.toggle('on',x===b));buscar()});
-fetch('data.json',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{DATA=j.map(prep);buscar()}).catch(()=>{$('#info').textContent='No se pudieron cargar los datos.'});
+function cargarDocs(){
+  api('/api/docs').then(j=>{DATA=j.map(prep);buscar()}).catch(e=>{
+    if(e.status===401||e.status===402)return init();
+    $('#info').textContent='No se pudieron cargar los datos.';
+  });
+}
+
+let USERS=[],fa='';
+const ESTADO={pendiente:'Por verificar',prueba:'En prueba',pagando:'Pagando',caducado:'Sin pagar',bloqueado:'Bloqueado',admin:'Admin'};
+$('#bAdmin').onclick=()=>{show('vAdmin');cargarUsers()};
+$('#bVolver').onclick=()=>show('vApp');
+$('#qa').addEventListener('input',pintarUsers);
+$('#fa').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fa=b.dataset.f;document.querySelectorAll('#fa button').forEach(x=>x.classList.toggle('on',x===b));pintarUsers()});
+async function cargarUsers(){
+  try{const j=await api('/api/admin');USERS=j.users;pintarUsers()}catch(e){$('#usuarios').textContent=e.message}
+}
+function pintarUsers(){
+  const tec=USERS.filter(u=>!u.admin);
+  const cnt=k=>tec.filter(u=>u.estado===k).length;
+  const mes=new Date().toISOString().slice(0,7);
+  const cobrado=tec.reduce((s,u)=>s+(u.historial||[]).filter(h=>h.fecha.startsWith(mes)).reduce((a,h)=>a+h.importe,0),0);
+  $('#resumen').innerHTML=[[cnt('pagando'),'Pagando'],[cnt('prueba'),'En prueba'],[cnt('caducado'),'Sin pagar'],[cnt('pendiente'),'Por verificar'],[eur(cobrado),'Cobrado este mes']].map(([n,t])=>'<div><b>'+n+'</b><span>'+t+'</span></div>').join('');
+  const q=norm($('#qa').value.trim());
+  const lista=USERS.filter(u=>(!fa||u.estado===fa)&&(!q||norm([u.nombre,u.empresa,u.email,u.cif,u.provincia,u.tel].join(' ')).includes(q)));
+  $('#usuarios').innerHTML=lista.length?lista.map(u=>{
+    const h=(u.historial||[]).slice(-3).reverse().map(x=>fmt(x.fecha)+' · '+(x.tipo==='regalo'?'Regalo 10 días':(x.tipo==='anio'?'1 año':'1 mes')+' · '+eur(x.importe)+' · '+esc(x.forma))+' → hasta '+fmt(x.despues)).join('<br>');
+    const wa=(u.tel||'').replace(/\D/g,'').replace(/^(?:0034|34)(?=\d{9}$)/,'');
+    return '<div class="u" data-id="'+u.id+'"><div><b>'+esc(u.nombre||u.email)+'</b> · '+esc(u.empresa||'')+' <span class="st '+u.estado+'">'+ESTADO[u.estado]+(u.hasta&&u.estado!=='admin'?' · hasta '+fmt(u.hasta):'')+'</span></div>'+
+      '<div class="meta">'+esc(u.email)+' · Tel. '+esc(u.tel||'—')+' · '+esc(u.provincia||'—')+'<br>CIF '+esc(u.cif||'—')+' · Registro/RITE '+esc(u.registro||'—')+' · Alta '+fmt(u.creado)+' · Último acceso '+fmt(u.ultimoAcceso)+'</div>'+
+      (h?'<div class="hist">'+h+'</div>':'')+
+      (u.admin?'':'<div class="acc">'+
+        (u.verificado?'':'<button class="p" data-a="verificar">Verificar (empieza la prueba)</button>')+
+        '<select data-forma><option>Bizum</option><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option></select>'+
+        '<button class="p" data-a="pago" data-t="mes">+1 mes ('+eur(6.05)+')</button><button class="p" data-a="pago" data-t="anio">+1 año ('+eur(60.5)+')</button>'+
+        '<button data-a="regalo">Regalar 10 días</button>'+((u.historial||[]).length?'<button data-a="deshacer">Deshacer último</button>':'')+
+        '<button data-a="password">Nueva contraseña</button>'+
+        (u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+
+        '<button data-a="borrar">Borrar</button>'+
+        (wa?'<a class="link" style="font-size:13px;align-self:center" href="https://wa.me/34'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+
+      '</div>')+'</div>';
+  }).join(''):'<p class="meta">No hay técnicos con ese filtro.</p>';
+}
+$('#usuarios').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const box=b.closest('.u'),id=box.dataset.id,accion=b.dataset.a;
+  if(accion==='borrar'&&!confirm('¿Borrar esta cuenta y todos sus datos? No se puede deshacer.'))return;
+  b.disabled=true;
+  try{
+    const j=await api('/api/admin',{id,accion,tipo:b.dataset.t,forma:box.querySelector('[data-forma]')?.value});
+    if(j.nueva)alert('Nueva contraseña para este técnico: '+j.nueva+'\nPásasela por WhatsApp; podrá cambiarla después.');
+    if(j.borrado)USERS=USERS.filter(u=>u.id!==j.borrado);
+    else USERS=USERS.map(u=>u.id===id?j.user:u);
+    pintarUsers();
+  }catch(err){alert(err.message);b.disabled=false}
+});
+
+async function init(){
+  try{const j=await api('/api/auth');ME=j.user}catch(e){ME=null}
+  route();
+}
+init();
 </script>
 </body>
 </html>
