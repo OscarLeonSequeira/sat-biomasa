@@ -2,8 +2,8 @@
 import { put, get, list, del } from '@vercel/blob';
 import crypto from 'node:crypto';
 
-export const PRUEBA_DIAS = 10;
-export const PRECIOS = { mes: 6.05, anio: 60.5 }; // 5 €/mes y 50 €/año + 21 % IVA
+export const PRUEBA_DIAS = 15;
+export const PRECIOS = { mes: 4.99, anio: 49.9 }; // IVA incluido (anual = 10 meses)
 const DIA = 86400000;
 export const PROVINCIAS = ['A Coruña','Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Baleares','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ceuta','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','La Rioja','Las Palmas','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza'];
 

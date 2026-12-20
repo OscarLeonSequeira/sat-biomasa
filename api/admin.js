@@ -34,7 +34,7 @@ export default async function handler(req, res) {
     let extra = {};
 
     switch (b.accion) {
-      case 'verificar': u.verificado = ahora; break; // empieza la prueba de 10 días
+      case 'verificar': u.verificado = ahora; break; // empieza la prueba de 15 días
       case 'desverificar': u.verificado = null; break;
       case 'bloquear': u.bloqueado = true; break;
       case 'desbloquear': u.bloqueado = false; break;

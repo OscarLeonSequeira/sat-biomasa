@@ -89,7 +89,7 @@ select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);
       <label>Contraseña</label><input id="lPass" type="password" autocomplete="current-password">
       <button class="btn" id="bLogin">Entrar</button>
       <div class="err" id="eLogin"></div>
-      <p>¿Aún no tienes cuenta? <button class="link" id="aReg">Regístrate como servicio técnico</button><br><small>10 días gratis desde que verificamos tu empresa. Después, 5 € + IVA al mes.</small></p>
+      <p>¿Aún no tienes cuenta? <button class="link" id="aReg">Regístrate como servicio técnico</button><br><small>15 días gratis desde que verificamos tu empresa. Después, 4,99 € al mes (IVA incluido).</small></p>
       <p style="background:#f6f5f2;border-radius:10px;padding:10px"><b>¿Eres particular?</b> Encuentra un servicio técnico de biomasa en tu provincia. <button class="link" id="aPart">Regístrate gratis</button></p>
       <p><small>¿Has olvidado la contraseña? Escríbenos por WhatsApp al 626 323 901 y te damos una nueva.</small></p>
     </div>
@@ -224,7 +224,7 @@ let ME=null;
 for(const s of document.querySelectorAll('.selProv'))s.insertAdjacentHTML('beforeend',PROV.map(p=>'<option>'+p+'</option>').join(''));
 let TIPO='tecnico';
 function setTipo(t){TIPO=t;document.querySelectorAll('#rTipo button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.soloTec').forEach(e=>e.classList.toggle('hidden',t!=='tecnico'));
-  $('#rTipoTxt').textContent=t==='tecnico'?'Base técnica completa: 10 días gratis desde que verificamos tu empresa; después 5 € + IVA al mes.':'Gratis. Podrás ver los servicios técnicos verificados de tu provincia y contactar con ellos.'}
+  $('#rTipoTxt').textContent=t==='tecnico'?'Base técnica completa: 15 días gratis desde que verificamos tu empresa; después 4,99 € al mes (IVA incluido).':'Gratis. Podrás ver los servicios técnicos verificados de tu provincia y contactar con ellos.'}
 $('#rTipo').onclick=e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)};setTipo('tecnico');
 $('#aReg').onclick=()=>{setTipo('tecnico');$('#fLogin').classList.add('hidden');$('#fReg').classList.remove('hidden')};
 $('#aPart').onclick=()=>{setTipo('particular');$('#fLogin').classList.add('hidden');$('#fReg').classList.remove('hidden')};
@@ -250,14 +250,14 @@ $('#bRecargar').onclick=()=>init();
 
 function pagarTxt(){
   return '<p><b>Cómo pagar:</b> haz un Bizum al <b>'+TEL+'</b> con el concepto <b>SAT '+esc(ME.email)+'</b>.</p>'+
-    '<p>Cuota mensual: <b>'+eur(6.05)+'</b> (5 € + IVA) · Anual: <b>'+eur(60.5)+'</b> (50 € + IVA, dos meses gratis).</p>'+
+    '<p>Cuota mensual: <b>'+eur(4.99)+'</b> (IVA incluido) · Anual: <b>'+eur(49.9)+'</b> (IVA incluido, dos meses gratis).</p>'+
     '<p>En cuanto lo veamos lo apuntamos y se activa tu acceso. Si prefieres transferencia o factura, escríbenos por WhatsApp al mismo número.</p>';
 }
 function route(){
   if(!ME)return show('vAuth');
   if(ME.estado==='particular')return abrirRed();
   if(ME.estado==='pendiente'){
-    $('#esperaTxt').innerHTML='<h2>Cuenta creada</h2><p>Gracias, '+esc(ME.nombre||'')+'. Estamos comprobando tu empresa en el registro de instaladores. En cuanto la verifiquemos empiezan tus <b>10 días gratis</b>.</p><p>Suele estar en menos de 24 horas laborables. Si tienes prisa, escríbenos por WhatsApp al <b>'+TEL+'</b>.</p>';
+    $('#esperaTxt').innerHTML='<h2>Cuenta creada</h2><p>Gracias, '+esc(ME.nombre||'')+'. Estamos comprobando tu empresa en el registro de instaladores. En cuanto la verifiquemos empiezan tus <b>15 días gratis</b>.</p><p>Suele estar en menos de 24 horas laborables. Si tienes prisa, escríbenos por WhatsApp al <b>'+TEL+'</b>.</p>';
     return show('vEspera');
   }
   if(ME.estado==='bloqueado'){
@@ -387,7 +387,7 @@ function pintarUsers(){
       (u.admin?'':u.tipo==='particular'?'<div class="acc"><button data-a="password">Nueva contraseña</button>'+(u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+'<button data-a="borrar">Borrar</button></div>':'<div class="acc">'+
         (u.verificado?'':'<button class="p" data-a="verificar">Verificar (empieza la prueba)</button>')+
         '<select data-forma><option>Bizum</option><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option></select>'+
-        '<button class="p" data-a="pago" data-t="mes">+1 mes ('+eur(6.05)+')</button><button class="p" data-a="pago" data-t="anio">+1 año ('+eur(60.5)+')</button>'+
+        '<button class="p" data-a="pago" data-t="mes">+1 mes ('+eur(4.99)+')</button><button class="p" data-a="pago" data-t="anio">+1 año ('+eur(49.9)+')</button>'+
         '<button data-a="regalo">Regalar 10 días</button>'+((u.historial||[]).length?'<button data-a="deshacer">Deshacer último</button>':'')+
         '<button data-a="password">Nueva contraseña</button>'+
         (u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+
