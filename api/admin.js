@@ -36,6 +36,8 @@ export default async function handler(req, res) {
     switch (b.accion) {
       case 'verificar': u.verificado = ahora; break; // empieza la prueba de 15 días
       case 'desverificar': u.verificado = null; break;
+      case 'gratis': u.gratis = true; if (!u.verificado) u.verificado = ahora; break;
+      case 'quitarGratis': u.gratis = false; break;
       case 'bloquear': u.bloqueado = true; break;
       case 'desbloquear': u.bloqueado = false; break;
       case 'pago': case 'regalo': {

@@ -47,6 +47,7 @@ export function estado(u, ahora = Date.now()) {
   if (u.admin) return { acceso: true, estado: 'admin' };
   if (u.bloqueado) return { acceso: false, estado: 'bloqueado' };
   if (u.tipo === 'particular') return { acceso: false, estado: 'particular' };
+  if (u.gratis) return { acceso: true, estado: 'gratis' }; // acceso gratis permanente que da Óscar
   if (!u.verificado) return { acceso: false, estado: 'pendiente' };
   const finPrueba = new Date(u.verificado).getTime() + PRUEBA_DIAS * DIA;
   const pagado = u.pagadoHasta ? new Date(u.pagadoHasta).getTime() : 0;
