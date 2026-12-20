@@ -1,7 +1,7 @@
 // Registro, entrada, salida y datos del usuario actual.
 import {
   leer, guardar, idDe, rutaUser, hashPass, passOk, publico,
-  cookieSesion, cookieFuera, usuarioSesion, json, limpio, PROVINCIAS,
+  cookieSesion, cookieFuera, usuarioSesion, conJefe, json, limpio, PROVINCIAS,
 } from './_lib.js';
 
 export default async function handler(req, res) {
@@ -22,6 +22,7 @@ export default async function handler(req, res) {
       if (!u || !passOk(u, String(b.pass || ''))) return json(res, 401, { error: 'Email o contraseña incorrectos' });
       u.ultimoAcceso = new Date().toISOString();
       await guardar(rutaUser(u.id), u);
+      await conJefe(u);
       return json(res, 200, { user: publico(u) }, { 'Set-Cookie': cookieSesion(u.id) });
     }
 
@@ -55,7 +56,7 @@ export default async function handler(req, res) {
     if (a === 'perfil') { // ficha pública del técnico en la Red SAT
       const u = await usuarioSesion(req);
       if (!u) return json(res, 401, { error: 'Sesión caducada' });
-      if (u.tipo === 'particular') return json(res, 403, { error: 'Solo para servicios técnicos' });
+      if (u.tipo !== 'tecnico') return json(res, 403, { error: 'Solo para servicios técnicos' });
       const zonas = (Array.isArray(b.zonas) ? b.zonas : []).filter(z => PROVINCIAS.includes(z)).slice(0, 52);
       u.publico = { visible: !!b.visible, zonas, tel: limpio(b.tel, 30), web: limpio(b.web, 120), nota: limpio(b.nota, 300) };
       await guardar(rutaUser(u.id), u);

@@ -137,6 +137,7 @@ export default async function handler(req, res) {
     const ext = TIPOS_MIME[b.mime];
     if (!ext) return json(res, 400, { error: 'Sube un PDF o una foto (JPG, PNG o WEBP)' });
     const buf = Buffer.from(String(b.data || ''), 'base64');
+    if (u.tipo === 'empleado') return json(res, 403, { error: 'Los aportes los envía el titular de la cuenta' });
     if (!buf.length) return json(res, 400, { error: 'Falta el archivo' });
     if (buf.length > MAX_BYTES) return json(res, 413, { error: 'El archivo pasa de 3 MB. Envíalo por WhatsApp y te lo contamos igual.' });
     const aid = Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
