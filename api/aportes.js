@@ -1,7 +1,7 @@
 // Aportes de los técnicos: suben manuales, recetas/códigos o fotos; Óscar los valida y se suman días gratis.
 // Regla (Óscar, 20/12): 5 días por manual nuevo, 6 por receta o códigos, 1 por fotos. Máximo 180 días acumulados por aportes.
 import crypto from 'node:crypto';
-import { put, get } from '@vercel/blob';
+import { put, get, del } from '@vercel/blob';
 import { leer, guardar, listar, rutaUser, publico, estado, usuarioSesion, json, limpio } from './_lib.js';
 
 const DIAS = { manual: 5, receta: 6, fotos: 1 };
@@ -18,9 +18,10 @@ export default async function handler(req, res) {
 
     // Descarga de un archivo (solo admin)
     if (req.method === 'GET' && req.query.archivo) {
-      if (!u.admin) return json(res, 403, { error: 'Solo el administrador' });
       const ap = await leer(`aportes/${limpio(req.query.uid, 40)}/${limpio(req.query.archivo, 40)}.json`);
       if (!ap) return json(res, 404, { error: 'No encontrado' });
+      // El admin ve todo; los técnicos con acceso, solo lo publicado en la base
+      if (!u.admin && !(ap.publicado && estado(u).acceso)) return json(res, 403, { error: 'No disponible' });
       const r = await get(ap.archivo, { access: 'private' });
       if (!r) return json(res, 404, { error: 'Archivo no encontrado' });
       res.statusCode = 200;
@@ -39,6 +40,30 @@ export default async function handler(req, res) {
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
     const b = req.body || {};
+
+    // Publicar o retirar de la base técnica (admin)
+    if (b.accion === 'publicar' || b.accion === 'retirar') {
+      if (!u.admin) return json(res, 403, { error: 'Solo el administrador' });
+      const ruta = `aportes/${limpio(b.uid, 40)}/${limpio(b.aid, 40)}.json`;
+      const ap = await leer(ruta);
+      if (!ap) return json(res, 404, { error: 'Aporte no encontrado' });
+      const rutaDoc = `extra/${ap.id}.json`;
+      if (b.accion === 'retirar') { ap.publicado = false; await del(rutaDoc).catch(() => {}); }
+      else {
+        ap.publicado = true;
+        const TIT = { manual: 'Manual', receta: 'Receta / códigos', fotos: 'Fotos' };
+        const slug = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        await guardar(rutaDoc, {
+          id: 'ap-' + ap.id, fichaId: [slug(ap.marca), slug(ap.modelo)].filter(Boolean).join('--'),
+          tipo: ap.tipo === 'manual' ? 'Manual' : ap.tipo === 'receta' ? 'Receta de parámetros' : 'Fotos',
+          titulo: `${TIT[ap.tipo]} · ${ap.marca}${ap.modelo ? ' ' + ap.modelo : ''}`,
+          texto: (ap.nota ? ap.nota + '\n' : '') + 'Documento subido a SAT BIOMASA' + (ap.nombreArchivo ? ' (' + ap.nombreArchivo + ')' : '') + '.',
+          archivoUrl: `/api/aportes?archivo=${ap.id}&uid=${ap.uid}`, fecha: new Date().toISOString(),
+        });
+      }
+      await guardar(ruta, ap);
+      return json(res, 200, { aporte: ap });
+    }
 
     // Validar o rechazar (admin)
     if (b.accion === 'validar' || b.accion === 'rechazar') {
