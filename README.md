@@ -10,7 +10,7 @@ Base técnica para servicios técnicos de biomasa, con registro propio, verifica
 - Base de datos: Vercel Blob privado `sat-biomasa-datos` (París), un JSON por usuario en `users/<id>.json`.
 
 ## Reglas de acceso
-Prueba de 10 días desde la verificación. Cuota 6,05 €/mes o 60,50 €/año (IVA incluido). Al caducar se bloquea el buscador.
+Prueba de 15 días desde la verificación. Cuota 4,99 €/mes o 49,90 €/año (IVA incluido). Al caducar se bloquea el buscador.
 
 ## Variables de entorno en Vercel
 `BLOB_READ_WRITE_TOKEN` (la crea Vercel al conectar el Blob), `SESSION_SECRET`, `ADMIN_CODE` (para crear la cuenta de administrador en `/#admin`).
