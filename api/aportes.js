@@ -10,6 +10,25 @@ const MAX_BYTES = 3 * 1024 * 1024;
 const TIPOS_MIME = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const DIA = 86400000;
 
+// Copia el archivo en el Drive "SAT BIOMASA" (carpeta de su marca) mediante el
+// script de Google Apps Script de Óscar. Sin DRIVE_HOOK_URL no hace nada.
+async function alDrive(ap) {
+  const url = process.env.DRIVE_HOOK_URL, secret = process.env.DRIVE_HOOK_SECRET;
+  if (!url || !secret) return null;
+  try {
+    const r = await get(ap.archivo, { access: 'private', useCache: false });
+    if (!r) return null;
+    const buf = Buffer.from(await new Response(r.stream).arrayBuffer());
+    const ext = (ap.archivo.split('.').pop() || 'pdf');
+    const TIP = { manual: 'Manual', receta: 'Receta', fotos: 'Foto' };
+    const nombre = ['SATPELLET', ap.marca, ap.modelo || 'General', TIP[ap.tipo] || ap.tipo, ap.id].join('__').replace(/[\\/:*?"<>|]+/g, ' ') + '.' + ext;
+    const res = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ secret, marca: ap.marca, nombre, mime: ap.mime, data: buf.toString('base64') }) });
+    const j = await res.json().catch(() => null);
+    return j && j.ok ? j.url : null;
+  } catch (e) { console.error('drive', e); return null; }
+}
+
 export default async function handler(req, res) {
   try {
     const u = await usuarioSesion(req);
@@ -40,6 +59,18 @@ export default async function handler(req, res) {
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
     const b = req.body || {};
+
+    // Reenviar al Drive (admin)
+    if (b.accion === 'drive') {
+      if (!u.admin) return json(res, 403, { error: 'Solo el administrador' });
+      const ruta = `aportes/${limpio(b.uid, 40)}/${limpio(b.aid, 40)}.json`;
+      const ap = await leer(ruta);
+      if (!ap) return json(res, 404, { error: 'Aporte no encontrado' });
+      const d = await alDrive(ap);
+      if (!d) return json(res, 502, { error: process.env.DRIVE_HOOK_URL ? 'El Drive no respondió. Prueba otra vez.' : 'El Drive aún no está conectado.' });
+      ap.driveUrl = d; await guardar(ruta, ap);
+      return json(res, 200, { aporte: ap });
+    }
 
     // Publicar o retirar de la base técnica (admin)
     if (b.accion === 'publicar' || b.accion === 'retirar') {
@@ -93,6 +124,7 @@ export default async function handler(req, res) {
         await guardar(rutaUser(t.id), t);
       }
       ap.estado = 'validado'; ap.dias = dias;
+      const d = await alDrive(ap); if (d) ap.driveUrl = d;
       await guardar(ruta, ap);
       return json(res, 200, { aporte: ap, user: publico(t), tope: dias < (DIAS[ap.tipo] || 0) });
     }
