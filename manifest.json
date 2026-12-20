@@ -1,2 +1,19 @@
-{"name":"SAT BIOMASA","short_name":"SAT BIOMASA","start_url":"/","display":"standalone","background_color":"#f6f5f2","theme_color":"#c2410c","lang":"es",
-"icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "id": "/",
+  "name": "SAT BIOMASA",
+  "short_name": "SAT BIOMASA",
+  "description": "Base técnica de estufas y calderas de biomasa para servicios técnicos y Red SAT por provincias.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5f2",
+  "theme_color": "#c2410c",
+  "lang": "es",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
