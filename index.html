@@ -68,7 +68,7 @@ input[type=text],input[type=email],input[type=password],input[type=tel]{width:10
 .u .acc button,.u select{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
 .u .acc button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
 .st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eee}
-.st.prueba{background:#dbeafe;color:#1d4ed8}.st.pagando{background:#dcfce7;color:var(--ok)}.st.caducado,.st.bloqueado{background:#fee2e2;color:#b91c1c}.st.pendiente{background:#fef3c7;color:var(--warn)}.st.admin{background:#ede9fe;color:#6d28d9}
+.st.prueba{background:#dbeafe;color:#1d4ed8}.st.pagando{background:#dcfce7;color:var(--ok)}.st.caducado,.st.bloqueado{background:#fee2e2;color:#b91c1c}.st.pendiente{background:#fef3c7;color:var(--warn)}.st.admin,.st.gratis{background:#ede9fe;color:#6d28d9}
 .hist{font-size:12px;color:var(--mut);margin-top:6px}
 .tipo{display:flex;gap:8px;margin:6px 0 4px}.tipo button{flex:1;padding:10px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:15px;cursor:pointer}.tipo button.on{border-color:var(--acc);background:#fde7da;color:var(--acc);font-weight:700}
 select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:#fff}
@@ -436,7 +436,7 @@ $('#aportesAdmin').addEventListener('click',async e=>{
 });
 
 let USERS=[],fa='';
-const ESTADO={particular:'Particular',pendiente:'Por verificar',prueba:'En prueba',pagando:'Pagando',caducado:'Sin pagar',bloqueado:'Bloqueado',admin:'Admin'};
+const ESTADO={gratis:'Gratis permanente',particular:'Particular',pendiente:'Por verificar',prueba:'En prueba',pagando:'Pagando',caducado:'Sin pagar',bloqueado:'Bloqueado',admin:'Admin'};
 $('#bAdmin').onclick=()=>{show('vAdmin');cargarUsers();cargarAportesAdmin()};
 $('#bVolver').onclick=()=>show('vApp');
 $('#qa').addEventListener('input',pintarUsers);
@@ -449,13 +449,13 @@ function pintarUsers(){
   const cnt=k=>tec.filter(u=>u.estado===k).length;
   const mes=new Date().toISOString().slice(0,7);
   const cobrado=tec.reduce((s,u)=>s+(u.historial||[]).filter(h=>h.fecha.startsWith(mes)).reduce((a,h)=>a+h.importe,0),0);
-  $('#resumen').innerHTML=[[cnt('pagando'),'Pagando'],[cnt('prueba'),'En prueba'],[cnt('caducado'),'Sin pagar'],[cnt('pendiente'),'Por verificar'],[USERS.filter(u=>u.tipo==='particular').length,'Particulares'],[eur(cobrado),'Cobrado este mes']].map(([n,t])=>'<div><b>'+n+'</b><span>'+t+'</span></div>').join('');
+  $('#resumen').innerHTML=[[cnt('pagando'),'Pagando'],[cnt('prueba'),'En prueba'],[cnt('caducado'),'Sin pagar'],[cnt('pendiente'),'Por verificar'],[USERS.filter(u=>u.tipo==='particular').length,'Particulares'],[cnt('gratis'),'Gratis'],[eur(cobrado),'Cobrado este mes']].map(([n,t])=>'<div><b>'+n+'</b><span>'+t+'</span></div>').join('');
   const q=norm($('#qa').value.trim());
   const lista=USERS.filter(u=>(!fa||u.estado===fa)&&(!q||norm([u.nombre,u.empresa,u.email,u.cif,u.provincia,u.tel].join(' ')).includes(q)));
   $('#usuarios').innerHTML=lista.length?lista.map(u=>{
     const h=(u.historial||[]).slice(-3).reverse().map(x=>fmt(x.fecha)+' · '+(x.tipo==='aporte'?'Aporte +'+x.dias+' días':x.tipo==='regalo'?'Regalo 10 días':(x.tipo==='anio'?'1 año':'1 mes')+' · '+eur(x.importe)+' · '+esc(x.forma))+' → hasta '+fmt(x.despues)).join('<br>');
     const wa=(u.tel||'').replace(/\D/g,'').replace(/^(?:0034|34)(?=\d{9}$)/,'');
-    return '<div class="u" data-id="'+u.id+'"><div><b>'+esc(u.nombre||u.email)+'</b> · '+esc(u.empresa||'')+' <span class="st '+u.estado+'">'+ESTADO[u.estado]+(u.hasta&&u.estado!=='admin'?' · hasta '+fmt(u.hasta):'')+'</span></div>'+
+    return '<div class="u" data-id="'+u.id+'"><div><b>'+esc(u.nombre||u.email)+'</b> · '+esc(u.empresa||'')+' <span class="st '+u.estado+'">'+ESTADO[u.estado]+(u.hasta&&u.estado!=='admin'&&u.estado!=='gratis'?' · hasta '+fmt(u.hasta):'')+'</span></div>'+
       '<div class="meta">'+esc(u.email)+' · Tel. '+esc(u.tel||'—')+' · '+esc(u.provincia||'—')+'<br>CIF '+esc(u.cif||'—')+' · Registro/RITE '+esc(u.registro||'—')+' · Alta '+fmt(u.creado)+' · Último acceso '+fmt(u.ultimoAcceso)+'</div>'+
       (h?'<div class="hist">'+h+'</div>':'')+
       (u.admin?'':u.tipo==='particular'?'<div class="acc"><button data-a="password">Nueva contraseña</button>'+(u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+'<button data-a="borrar">Borrar</button></div>':'<div class="acc">'+
@@ -463,6 +463,7 @@ function pintarUsers(){
         '<select data-forma><option>Bizum</option><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option></select>'+
         '<button class="p" data-a="pago" data-t="mes">+1 mes ('+eur(4.99)+')</button><button class="p" data-a="pago" data-t="anio">+1 año ('+eur(49.9)+')</button>'+
         '<button data-a="regalo">Regalar 10 días</button>'+((u.historial||[]).length?'<button data-a="deshacer">Deshacer último</button>':'')+
+        (u.gratis?'<button data-a="quitarGratis">Quitar acceso gratis</button>':'<button data-a="gratis">Acceso gratis permanente</button>')+
         '<button data-a="password">Nueva contraseña</button>'+
         (u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+
         '<button data-a="borrar">Borrar</button>'+
