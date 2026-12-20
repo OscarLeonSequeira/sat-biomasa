@@ -317,7 +317,7 @@ function prep(d){
   const parts=[d.titulo,d.fichaId,d.tipo,d.texto,...d.tabla.map(r=>[r.c,r.causa,r.sol].join(' ')),...d.params.map(r=>[r.p,r.v,r.n].join(' '))];
   d._s=norm(parts.join(' '));d._t=norm(d.titulo);
   const t=norm(d.tipo);
-  d._k=[d.propia?'sat':'',(d.tabla.length||/alarm|codig/.test(t))?'alarma':'',(d.params.length||/receta|parametro/.test(t))?'receta':'',(/manual|instal|usuario|servicio/.test(t)||d.driveUrl||d.enlace)?'manual':''].join(' ');
+  d._k=[d.propia?'sat':'',(d.tabla.length||/alarm|codig/.test(t))?'alarma':'',(d.params.length||/receta|parametro/.test(t))?'receta':'',(/manual|instal|usuario|servicio/.test(t)||d.driveUrl||d.enlace||d.archivoUrl)?'manual':''].join(' ');
   return d;
 }
 function hl(s,terms){s=esc(s);for(const t of terms){if(t.length<2)continue;s=s.replace(new RegExp('('+esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')}return s}
@@ -336,7 +336,8 @@ function buscar(){
     const tabla=d.tabla.length?'<table><tr><th>Código</th><th>Causa</th><th>Qué hacer</th></tr>'+d.tabla.map(r=>'<tr><td class="c">'+hl(r.c,raw)+'</td><td>'+hl(r.causa,raw)+'</td><td>'+hl(r.sol,raw)+'</td></tr>').join('')+'</table>':'';
     const params=d.params.length?'<table><tr><th>Parámetro</th><th>Valor</th><th>Nota</th></tr>'+d.params.map(r=>'<tr><td>'+hl(r.p,raw)+'</td><td class="c">'+esc(r.v)+'</td><td>'+esc(r.n)+'</td></tr>').join('')+'</table>':'';
     const okSrc=src&&/^https:\/\//.test(src);
-    return '<div class="card"><h2>'+(d.propia?'<span class="tag">SAT</span>':'')+hl(d.titulo||d.id,raw)+'</h2><div class="meta">'+esc(d.tipo||'')+' · '+esc((d.fichaId||'').replace(/--/g,' · ').replace(/-/g,' '))+'</div><div class="body"><div class="txt">'+hl(d.texto||'',raw)+'</div>'+tabla+params+(okSrc?'<a class="src" href="'+esc(src)+'" target="_blank" rel="noopener">Documento oficial ↗</a>':'')+'</div></div>';
+    const sub=d.archivoUrl&&/^\/api\/aportes\?/.test(d.archivoUrl)?'<a class="src" href="'+esc(d.archivoUrl)+'" target="_blank" rel="noopener">Ver documento 📄</a> ':'';
+    return '<div class="card"><h2>'+(d.propia?'<span class="tag">SAT</span>':'')+hl(d.titulo||d.id,raw)+'</h2><div class="meta">'+esc(d.tipo||'')+' · '+esc((d.fichaId||'').replace(/--/g,' · ').replace(/-/g,' '))+'</div><div class="body"><div class="txt">'+hl(d.texto||'',raw)+'</div>'+tabla+params+sub+(okSrc?'<a class="src" href="'+esc(src)+'" target="_blank" rel="noopener">Documento oficial ↗</a>':'')+'</div></div>';
   }).join('');
 }
 $('#list').addEventListener('click',e=>{const h=e.target.closest('h2');if(h)h.parentElement.classList.toggle('open')});
@@ -421,14 +422,18 @@ $('#bEnviarAporte').onclick=async()=>{
 };
 async function cargarAportesAdmin(){
   try{const j=await api('/api/aportes?todos=1');const pend=j.aportes.filter(a=>a.estado==='pendiente');
-    $('#aportesAdmin').innerHTML=pend.length?'<h3 style="font-size:16px">Aportes por revisar ('+pend.length+')</h3>'+pend.map(a=>'<div class="u" data-uid="'+a.uid+'" data-aid="'+a.id+'"><b>'+esc(TIPO_AP[a.tipo])+'</b> · '+esc(a.marca)+' '+esc(a.modelo||'')+' <span class="st pendiente">+'+j.dias[a.tipo]+' días</span><div class="meta">'+esc(a.empresa)+' · '+esc(a.email)+' · '+fmt(a.fecha)+' · '+esc(a.nombreArchivo||'')+' ('+Math.round(a.size/1024)+' KB)'+(a.nota?'<br>'+esc(a.nota):'')+'</div><div class="acc"><a class="link" style="font-size:13px;align-self:center" target="_blank" href="/api/aportes?archivo='+a.id+'&uid='+a.uid+'">Ver archivo</a><button class="p" data-ap="validar">Validar</button><button data-ap="rechazar">Rechazar</button></div></div>').join(''):'';
+    const vis=j.aportes.filter(a=>a.estado==='validado').slice(0,30);
+    $('#aportesAdmin').innerHTML=(pend.length?'<h3 style="font-size:16px">Aportes por revisar ('+pend.length+')</h3>'+pend.map(a=>'<div class="u" data-uid="'+a.uid+'" data-aid="'+a.id+'"><b>'+esc(TIPO_AP[a.tipo])+'</b> · '+esc(a.marca)+' '+esc(a.modelo||'')+' <span class="st pendiente">+'+j.dias[a.tipo]+' días</span><div class="meta">'+esc(a.empresa)+' · '+esc(a.email)+' · '+fmt(a.fecha)+' · '+esc(a.nombreArchivo||'')+' ('+Math.round(a.size/1024)+' KB)'+(a.nota?'<br>'+esc(a.nota):'')+'</div><div class="acc"><a class="link" style="font-size:13px;align-self:center" target="_blank" href="/api/aportes?archivo='+a.id+'&uid='+a.uid+'">Ver archivo</a><button class="p" data-ap="validar">Validar</button><button class="p" data-ap="validarPublicar">Validar y publicar en la base</button><button data-ap="rechazar">Rechazar</button></div></div>').join(''):'')+
+      (vis.length?'<details style="margin:8px 0 14px"><summary style="cursor:pointer;font-weight:600">Aportes validados ('+vis.length+')</summary>'+vis.map(a=>'<div class="u" data-uid="'+a.uid+'" data-aid="'+a.id+'"><b>'+esc(TIPO_AP[a.tipo])+'</b> · '+esc(a.marca)+' '+esc(a.modelo||'')+' <span class="st '+(a.publicado?'pagando':'')+'">'+(a.publicado?'Publicado en la base':'Solo fuente')+'</span><div class="meta">'+esc(a.empresa)+' · '+fmt(a.fecha)+'</div><div class="acc"><a class="link" style="font-size:13px;align-self:center" target="_blank" href="/api/aportes?archivo='+a.id+'&uid='+a.uid+'">Ver archivo</a>'+(a.publicado?'<button data-ap="retirar">Retirar de la base</button>':'<button class="p" data-ap="publicar">Publicar en la base</button>')+'</div></div>').join('')+'</details>':'');
   }catch(e){$('#aportesAdmin').innerHTML=''}
 }
 $('#aportesAdmin').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-ap]');if(!b)return;const box=b.closest('.u');
   let motivo='';if(b.dataset.ap==='rechazar'){motivo=prompt('Motivo (lo verá el técnico). Ej.: ya lo teníamos');if(motivo===null)return}
   b.disabled=true;
-  try{const j=await api('/api/aportes',{accion:b.dataset.ap,uid:box.dataset.uid,aid:box.dataset.aid,motivo});
+  try{const acc=b.dataset.ap==='validarPublicar'?'validar':b.dataset.ap;
+    const j=await api('/api/aportes',{accion:acc,uid:box.dataset.uid,aid:box.dataset.aid,motivo});
+    if(b.dataset.ap==='validarPublicar')await api('/api/aportes',{accion:'publicar',uid:box.dataset.uid,aid:box.dataset.aid});
     if(j.user)USERS=USERS.map(u=>u.id===j.user.id?j.user:u);
     if(j.tope)alert('Este técnico ya ha llegado al máximo de 6 meses por aportes: se ha validado con '+j.aporte.dias+' días.');
     cargarAportesAdmin();pintarUsers();
