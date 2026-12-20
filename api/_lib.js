@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 export const PRUEBA_DIAS = 10;
 export const PRECIOS = { mes: 6.05, anio: 60.5 }; // 5 €/mes y 50 €/año + 21 % IVA
 const DIA = 86400000;
+export const PROVINCIAS = ['A Coruña','Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Baleares','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ceuta','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','La Rioja','Las Palmas','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza'];
 
 // ---------- Base de datos ----------
 export async function leer(path) {
@@ -45,6 +46,7 @@ export function passOk(u, pass) {
 export function estado(u, ahora = Date.now()) {
   if (u.admin) return { acceso: true, estado: 'admin' };
   if (u.bloqueado) return { acceso: false, estado: 'bloqueado' };
+  if (u.tipo === 'particular') return { acceso: false, estado: 'particular' };
   if (!u.verificado) return { acceso: false, estado: 'pendiente' };
   const finPrueba = new Date(u.verificado).getTime() + PRUEBA_DIAS * DIA;
   const pagado = u.pagadoHasta ? new Date(u.pagadoHasta).getTime() : 0;

@@ -1,7 +1,7 @@
 // Registro, entrada, salida y datos del usuario actual.
 import {
   leer, guardar, idDe, rutaUser, hashPass, passOk, publico,
-  cookieSesion, cookieFuera, usuarioSesion, json, limpio,
+  cookieSesion, cookieFuera, usuarioSesion, json, limpio, PROVINCIAS,
 } from './_lib.js';
 
 export default async function handler(req, res) {
@@ -31,20 +31,35 @@ export default async function handler(req, res) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: 'Email no válido' });
       if (pass.length < 8) return json(res, 400, { error: 'La contraseña debe tener al menos 8 caracteres' });
       const esAdmin = !!process.env.ADMIN_CODE && limpio(b.codigo) === process.env.ADMIN_CODE;
-      const campos = ['nombre', 'empresa', 'cif', 'registro', 'tel', 'provincia'];
+      const tipo = !esAdmin && b.tipo === 'particular' ? 'particular' : 'tecnico';
+      const campos = tipo === 'particular' ? ['nombre', 'tel', 'provincia'] : ['nombre', 'empresa', 'cif', 'registro', 'tel', 'provincia'];
       const datos = Object.fromEntries(campos.map(k => [k, limpio(b[k])]));
-      if (!esAdmin && (!datos.nombre || !datos.empresa || !datos.cif || !datos.registro || !datos.tel))
+      if (tipo === 'particular') {
+        if (!datos.nombre || !PROVINCIAS.includes(datos.provincia))
+          return json(res, 400, { error: 'Rellena tu nombre y elige tu provincia' });
+      } else if (!esAdmin && (!datos.nombre || !datos.empresa || !datos.cif || !datos.registro || !datos.tel))
         return json(res, 400, { error: 'Rellena nombre, empresa, CIF/NIF, nº de registro o carné RITE y teléfono' });
       if (!b.acepto) return json(res, 400, { error: 'Debes aceptar las condiciones y la política de privacidad' });
       const id = idDe(email);
       if (await leer(rutaUser(id))) return json(res, 409, { error: 'Ya hay una cuenta con ese email. Entra con tu contraseña.' });
       const ahora = new Date().toISOString();
       const u = {
-        id, email, ...datos, ...hashPass(pass), creado: ahora, ultimoAcceso: ahora,
+        id, email, tipo, ...datos, ...hashPass(pass), creado: ahora, ultimoAcceso: ahora,
         admin: esAdmin, verificado: esAdmin ? ahora : null, pagadoHasta: null, historial: [],
       };
+      if (tipo === 'tecnico') u.publico = { visible: true, zonas: PROVINCIAS.includes(datos.provincia) ? [datos.provincia] : [], tel: datos.tel, web: '', nota: '' };
       await guardar(rutaUser(id), u);
       return json(res, 200, { user: publico(u) }, { 'Set-Cookie': cookieSesion(id) });
+    }
+
+    if (a === 'perfil') { // ficha pública del técnico en la Red SAT
+      const u = await usuarioSesion(req);
+      if (!u) return json(res, 401, { error: 'Sesión caducada' });
+      if (u.tipo === 'particular') return json(res, 403, { error: 'Solo para servicios técnicos' });
+      const zonas = (Array.isArray(b.zonas) ? b.zonas : []).filter(z => PROVINCIAS.includes(z)).slice(0, 52);
+      u.publico = { visible: !!b.visible, zonas, tel: limpio(b.tel, 30), web: limpio(b.web, 120), nota: limpio(b.nota, 300) };
+      await guardar(rutaUser(u.id), u);
+      return json(res, 200, { user: publico(u) });
     }
 
     if (a === 'password') {
