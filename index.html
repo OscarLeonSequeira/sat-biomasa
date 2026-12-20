@@ -22,7 +22,7 @@ header{position:sticky;top:0;background:var(--bg);padding:calc(12px + env(safe-a
 h1{font-size:18px;margin:0;letter-spacing:.02em;flex:1}
 h1 span{color:var(--acc)}
 .top button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:14px;cursor:pointer}
-#q,#qa{width:100%;padding:12px 14px;font-size:17px;border:1px solid var(--line);border-radius:10px;background:#fff}
+#q,#qa,#tq{width:100%;padding:12px 14px;font-size:17px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer}
 .filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -30,6 +30,12 @@ main{padding:12px 16px 60px;max-width:900px;margin:0 auto}
 #info{color:var(--mut);font-size:14px;margin:4px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .card h2{font-size:16px;margin:0 0 4px;cursor:pointer}
+.tc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;cursor:pointer}.tc b{font-size:15px}
+.tc .meta{margin-top:2px}.vence{color:#b91c1c;font-weight:700}.pronto{color:#c2410c;font-weight:700}
+.tform{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px 14px;margin:8px 0}
+.tform textarea{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;font-family:inherit;box-sizing:border-box}
+.tform .acc{display:flex;gap:8px;flex-wrap:wrap}.tform .acc a{padding:8px 14px;border-radius:9px;background:var(--acc);color:#fff;text-decoration:none;font-weight:700;font-size:14px}.tform .acc a.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.tform .fila{display:flex;gap:8px}.tform .fila>div{flex:1}.sub{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}.sub h3{margin:0;font-size:15px}
 #redMapa{height:340px;border-radius:12px;border:1px solid var(--line);margin:0 0 12px;z-index:0}
 .pin{background:#c2410c;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #fff;box-shadow:0 1px 4px #0006}
 .pin.cero{background:#9ca3af;width:12px;height:12px;font-size:0}
@@ -55,7 +61,7 @@ footer a{color:var(--mut)}
 .box h2{margin:0 0 6px;font-size:22px}
 .box p{color:var(--mut);margin:6px 0 14px}
 label{display:block;font-size:13px;font-weight:600;margin:10px 0 3px}
-input[type=text],input[type=email],input[type=password],input[type=tel]{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:#fff}
+input[type=text],input[type=email],input[type=password],input[type=tel],input[type=date],input[type=time]{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:#fff}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:400;margin-top:14px}
 .btn{display:block;width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
 .btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -135,6 +141,7 @@ select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);
   <div class="top">
     <h1>SAT <span>BIOMASA</span></h1>
     <button id="bRed">Red SAT</button>
+    <button id="bTaller">Mi taller</button>
     <button id="bFicha">Mi ficha</button>
     <button id="bAporte">Aportar</button>
     <button id="bAdmin" class="hidden">Panel</button>
@@ -169,6 +176,26 @@ select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);
   <p class="meta" id="redInfo">Servicios técnicos de estufas y calderas de biomasa verificados por SAT BIOMASA. Llama o escribe directamente al que prefieras.</p>
   <div id="redMapa"></div>
   <div id="redList"></div>
+</main>
+</section>
+
+<section id="vTaller" class="hidden">
+<header>
+  <div class="top">
+    <h1>Mi taller · <span>tus clientes</span></h1>
+    <button id="bTallerVolver">Buscador</button>
+  </div>
+  <input id="tq" type="search" placeholder="Busca cliente, localidad, teléfono, marca o nº de serie" autocomplete="off">
+  <div class="filters" id="tf">
+    <button data-t="" class="on">Clientes</button>
+    <button data-t="rev">Revisiones pendientes</button>
+    <button data-t="nuevo">+ Cliente</button>
+    <button data-t="csv">Exportar Excel</button>
+  </div>
+</header>
+<main>
+  <p class="meta" id="tInfo">Cargando…</p>
+  <div id="tList"></div>
 </main>
 </section>
 
@@ -246,7 +273,7 @@ select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);
 const TEL='626 323 901';
 const $=s=>document.querySelector(s);
 const PROV=['A Coruña','Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Baleares','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ceuta','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','La Rioja','Las Palmas','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza'];
-const show=id=>{for(const s of ['vAuth','vEspera','vApp','vAdmin','vRed','vFicha','vAporte'])$('#'+s).classList.toggle('hidden',s!==id)};
+const show=id=>{for(const s of ['vAuth','vEspera','vApp','vAdmin','vRed','vFicha','vAporte','vTaller'])$('#'+s).classList.toggle('hidden',s!==id)};
 const fmt=iso=>iso?new Date(iso).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):'—';
 const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 async function api(url,body){
@@ -390,6 +417,90 @@ function cargarDocs(){
     else $('#info').textContent='No se pudieron cargar los datos. Comprueba la conexión.';
   });
 }
+
+// ---------- Mi taller ----------
+let TI={},TW=true,tVista='',tCli=null;
+const TIPOS_M=['Estufa de pellet (aire)','Estufa de pellet (agua)','Caldera de pellet','Insertable','Estufa de leña','Otra'];
+const TIPOS_V=['Limpieza y mantenimiento','Avería','Instalación','Puesta en marcha','Revisión','Otra'];
+const hoy=()=>new Date().toISOString().slice(0,10);
+const FORM={
+  cliente:[['nombre','Nombre y apellidos'],['telefono','Teléfono','tel'],['email','Email','email'],['direccion','Dirección'],['localidad','Localidad'],['provincia','Provincia'],['notas','Notas','area'],['informado','Le he informado de cómo trato sus datos (RGPD)','chk']],
+  maquina:[['tipo','Tipo',TIPOS_M],['marca','Marca'],['modelo','Modelo'],['serie','Nº de serie'],['instalada','Fecha de instalación','date'],['horas','Horas de funcionamiento'],['proxima','Próxima revisión','date'],['notas','Notas','area']],
+  visita:[['fecha','Fecha','date'],['hora','Hora','time'],['tipo','Tipo',TIPOS_V],['mid','Máquina','maq'],['hecha','Hecha','chk'],['importe','Importe (€)'],['piezas','Piezas cambiadas','area'],['notas','Notas','area']]
+};
+function abrirTaller(){show('vTaller');cargarTaller()}
+async function cargarTaller(){
+  try{const j=await api('/api/taller');TI=j.items||{};TW=j.escribir;pintarTaller()}
+  catch(e){$('#tInfo').textContent=e.message}
+}
+const lista=k=>Object.entries(TI).filter(([,x])=>x.k===k);
+const maqsDe=cid=>lista('maquina').filter(([,m])=>m.cid===cid);
+function estadoProx(f){if(!f)return '';const d=(new Date(f)-new Date(hoy()))/864e5;return d<0?'vence':d<=30?'pronto':''}
+function pintarTaller(){
+  if(tCli&&TI[tCli])return fichaCli(tCli);
+  tCli=null;
+  const q=norm($('#tq').value.trim());
+  if(tVista==='rev'){
+    const ms=lista('maquina').filter(([,m])=>m.proxima&&estadoProx(m.proxima)).sort((a,b)=>a[1].proxima.localeCompare(b[1].proxima));
+    $('#tInfo').textContent=ms.length+' máquinas con revisión vencida o en los próximos 30 días';
+    $('#tList').innerHTML=ms.map(([id,m])=>{const c=TI[m.cid]||{};return '<div class="tc" data-c="'+esc(m.cid)+'"><b>'+esc(c.nombre)+'</b> · '+esc(c.localidad||'')+'<div class="meta">'+esc([m.marca,m.modelo].filter(Boolean).join(' '))+' · <span class="'+estadoProx(m.proxima)+'">Revisión '+fmt(m.proxima)+'</span>'+(c.telefono?' · '+esc(c.telefono):'')+'</div></div>'}).join('');
+    return;
+  }
+  let cl=lista('cliente').map(([id,c])=>{const ms=maqsDe(id);const prox=ms.map(([,m])=>m.proxima).filter(Boolean).sort()[0]||'';
+    return {id,c,ms,prox,s:norm([c.nombre,c.telefono,c.localidad,c.direccion,c.email,...ms.map(([,m])=>[m.marca,m.modelo,m.serie].join(' '))].join(' '))}});
+  if(q)cl=cl.filter(x=>q.split(/\s+/).every(t=>x.s.includes(t)));
+  cl.sort((a,b)=>(a.c.nombre||'').localeCompare(b.c.nombre||''));
+  $('#tInfo').textContent=cl.length+' clientes'+(TW?'':' · Solo lectura: tu acceso no está activo');
+  $('#tList').innerHTML=cl.slice(0,300).map(x=>'<div class="tc" data-c="'+esc(x.id)+'"><b>'+esc(x.c.nombre)+'</b>'+(x.c.localidad?' · '+esc(x.c.localidad):'')+'<div class="meta">'+(x.c.telefono?esc(x.c.telefono)+' · ':'')+x.ms.map(([,m])=>esc([m.marca,m.modelo].filter(Boolean).join(' '))).join(', ')+(x.prox?' · <span class="'+estadoProx(x.prox)+'">Revisión '+fmt(x.prox)+'</span>':'')+(x.c.informado?'':' · <span class="pronto">RGPD pendiente</span>')+'</div></div>').join('');
+}
+function formHTML(k,o,id){
+  return '<form class="tform" data-k="'+k+'" data-id="'+esc(id||'')+'">'+FORM[k].map(([f,l,t])=>{const v=o[f]??'';
+    if(t==='chk')return '<label class="chk"><input type="checkbox" name="'+f+'"'+(v?' checked':'')+'> <span>'+l+'</span></label>';
+    if(t==='area')return '<label>'+l+'</label><textarea name="'+f+'" rows="2">'+esc(v)+'</textarea>';
+    if(Array.isArray(t))return '<label>'+l+'</label><select name="'+f+'">'+t.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')+(v&&!t.includes(v)?'<option selected>'+esc(v)+'</option>':'')+'</select>';
+    if(t==='maq')return '<label>'+l+'</label><select name="'+f+'"><option value="">—</option>'+maqsDe(o.cid||tCli).map(([mid,m])=>'<option value="'+esc(mid)+'"'+(mid===v?' selected':'')+'>'+esc([m.tipo,m.marca,m.modelo].filter(Boolean).join(' '))+'</option>').join('')+'</select>';
+    return '<label>'+l+'</label><input name="'+f+'" type="'+(t||'text')+'" value="'+esc(v)+'">';
+  }).join('')+'<button class="btn" type="submit">Guardar</button>'+(id?'<button class="btn sec" type="button" data-borrar="'+esc(id)+'">Borrar</button>':'')+'<button class="btn sec" type="button" data-cerrar="1">Cancelar</button><div class="err"></div></form>';
+}
+function fichaCli(cid){
+  const c=TI[cid];tCli=cid;
+  const ms=maqsDe(cid);const vs=lista('visita').filter(([,v])=>v.cid===cid).sort((a,b)=>(b[1].fecha||'').localeCompare(a[1].fecha||''));
+  const tel=(c.telefono||'').replace(/\D/g,'');
+  $('#tInfo').innerHTML='<button class="link" data-volver="1">← Todos los clientes</button>';
+  $('#tList').innerHTML='<div class="tform" style="padding-top:12px"><b style="font-size:17px">'+esc(c.nombre)+'</b><div class="meta">'+esc([c.direccion,c.localidad,c.provincia].filter(Boolean).join(', '))+'</div>'+
+    '<div class="acc" style="margin-top:8px">'+(tel?'<a href="tel:'+tel+'">Llamar</a><a class="sec" target="_blank" rel="noopener" href="https://wa.me/'+(tel.length===9?'34':'')+tel+'">WhatsApp</a>':'')+((c.direccion||c.localidad)?'<a class="sec" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([c.direccion,c.localidad,c.provincia].filter(Boolean).join(', '))+'">Cómo llegar</a>':'')+(TW?'<a class="sec" href="#" data-editar="'+esc(cid)+'">Editar</a>':'')+'</div>'+
+    (c.notas?'<p>'+esc(c.notas)+'</p>':'')+(c.informado?'':'<p class="pronto">Pendiente de informarle de la protección de datos (RGPD).</p>')+'</div><div id="tEdit"></div>'+
+    '<div class="sub"><h3>Máquinas ('+ms.length+')</h3>'+(TW?'<button class="link" data-nuevo="maquina">+ Añadir máquina</button>':'')+'</div>'+
+    ms.map(([id,m])=>'<div class="tc" data-editar="'+esc(id)+'"><b>'+esc([m.marca,m.modelo].filter(Boolean).join(' ')||m.tipo)+'</b><div class="meta">'+esc(m.tipo||'')+(m.serie?' · S/N '+esc(m.serie):'')+(m.proxima?' · <span class="'+estadoProx(m.proxima)+'">Revisión '+fmt(m.proxima)+'</span>':'')+'</div></div>').join('')+
+    '<div class="sub"><h3>Visitas ('+vs.length+')</h3>'+(TW?'<button class="link" data-nuevo="visita">+ Añadir visita</button>':'')+'</div>'+
+    vs.map(([id,v])=>{const m=TI[v.mid];return '<div class="tc" data-editar="'+esc(id)+'"><b>'+fmt(v.fecha)+(v.hora?' '+esc(v.hora):'')+' · '+esc(v.tipo||'')+'</b>'+(v.hecha?'':' <span class="pronto">Pendiente</span>')+'<div class="meta">'+(m?esc([m.marca,m.modelo].filter(Boolean).join(' '))+' · ':'')+esc(v.notas||'')+(v.piezas?' · Piezas: '+esc(v.piezas):'')+(v.importe?' · '+esc(v.importe)+' €':'')+'</div></div>'}).join('');
+}
+function editar(k,id,o){const box=tCli?$('#tEdit'):$('#tList');const h=formHTML(k,o,id);if(tCli){box.innerHTML=h}else{box.insertAdjacentHTML('afterbegin',h)}box.querySelector('form').scrollIntoView({behavior:'smooth',block:'center'})}
+$('#vTaller').addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.closest('[data-volver]')){tCli=null;return pintarTaller()}
+  if(t.closest('[data-cerrar]')){t.closest('form').remove();return}
+  const nb=t.closest('[data-nuevo]');if(nb){if(!TW)return;const k=nb.dataset.nuevo;return editar(k,'',k==='visita'?{cid:tCli,fecha:hoy(),hecha:true,mid:(maqsDe(tCli)[0]||[''])[0]}:{cid:tCli})}
+  const bb=t.closest('[data-borrar]');if(bb){if(!confirm('¿Borrar este registro'+(TI[bb.dataset.borrar]?.k==='cliente'?' con todas sus máquinas y visitas':'')+'?'))return;
+    try{const j=await api('/api/taller',{accion:'borrar',id:bb.dataset.borrar});TI=j.items;if(!TI[tCli])tCli=null;pintarTaller()}catch(er){alert(er.message)}return}
+  const ed=t.closest('[data-editar]');if(ed){e.preventDefault();if(!TW)return;const id=ed.dataset.editar;return editar(TI[id].k,id,TI[id])}
+  const c=t.closest('[data-c]');if(c){fichaCli(c.dataset.c);window.scrollTo(0,0)}
+});
+$('#vTaller').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,k=f.dataset.k,item={k};
+  for(const el of f.elements){if(!el.name)continue;item[el.name]=el.type==='checkbox'?el.checked:el.value}
+  if(k!=='cliente')item.cid=TI[f.dataset.id]?.cid||tCli;
+  if(k==='cliente'&&item.informado&&!TI[f.dataset.id]?.informado)item.informadoFecha=hoy();else if(k==='cliente')item.informadoFecha=TI[f.dataset.id]?.informadoFecha||'';
+  try{const j=await api('/api/taller',{accion:'guardar',id:f.dataset.id||undefined,item});TI=j.items;if(k==='cliente')tCli=j.id;pintarTaller()}
+  catch(er){f.querySelector('.err').textContent=er.message}
+});
+$('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.t;
+  if(v==='csv'){location.href='/api/taller?csv=1';return}
+  if(v==='nuevo'){if(!TW)return;tCli=null;tVista='';pintarTaller();return editar('cliente','',{provincia:ME.provincia||''})}
+  tVista=v;tCli=null;document.querySelectorAll('#tf button').forEach(x=>x.classList.toggle('on',x===b));pintarTaller()});
+$('#tq').addEventListener('input',()=>{tCli=null;clearTimeout(window._tt);window._tt=setTimeout(pintarTaller,150)});
+$('#bTaller').onclick=abrirTaller;
+$('#bTallerVolver').onclick=()=>show('vApp');
 
 // ---------- Red SAT ----------
 const COORD={'A Coruña':[43.36,-8.41],'Álava':[42.85,-2.67],'Albacete':[38.99,-1.86],'Alicante':[38.35,-0.49],'Almería':[36.84,-2.46],'Asturias':[43.36,-5.85],'Ávila':[40.66,-4.70],'Badajoz':[38.88,-6.97],'Baleares':[39.57,2.65],'Barcelona':[41.39,2.17],'Burgos':[42.34,-3.70],'Cáceres':[39.47,-6.37],'Cádiz':[36.53,-6.29],'Cantabria':[43.46,-3.81],'Castellón':[39.99,-0.05],'Ceuta':[35.89,-5.32],'Ciudad Real':[38.98,-3.93],'Córdoba':[37.89,-4.78],'Cuenca':[40.07,-2.13],'Girona':[41.98,2.82],'Granada':[37.18,-3.60],'Guadalajara':[40.63,-3.17],'Gipuzkoa':[43.32,-1.98],'Huelva':[37.26,-6.95],'Huesca':[42.14,-0.41],'Jaén':[37.77,-3.79],'La Rioja':[42.47,-2.45],'Las Palmas':[28.12,-15.43],'León':[42.60,-5.57],'Lleida':[41.62,0.62],'Lugo':[43.01,-7.56],'Madrid':[40.42,-3.70],'Málaga':[36.72,-4.42],'Melilla':[35.29,-2.94],'Murcia':[37.99,-1.13],'Navarra':[42.81,-1.65],'Ourense':[42.34,-7.86],'Palencia':[42.01,-4.53],'Pontevedra':[42.43,-8.65],'Salamanca':[40.97,-5.66],'Santa Cruz de Tenerife':[28.46,-16.25],'Segovia':[40.95,-4.12],'Sevilla':[37.39,-5.98],'Soria':[41.76,-2.46],'Tarragona':[41.12,1.25],'Teruel':[40.34,-1.11],'Toledo':[39.86,-4.03],'Valencia':[39.47,-0.38],'Valladolid':[41.65,-4.72],'Bizkaia':[43.26,-2.93],'Zamora':[41.50,-5.75],'Zaragoza':[41.65,-0.89]};
