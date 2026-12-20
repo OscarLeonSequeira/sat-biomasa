@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 
 export const PRUEBA_DIAS = 15;
 export const PRECIOS = { mes: 4.99, anio: 49.9 }; // IVA incluido (anual = 10 meses)
+export const PRECIO_EMPLEADO = { mes: 1, anio: 9.9 }; // por cada empleado, IVA incluido
 const DIA = 86400000;
 export const PROVINCIAS = ['A Coruña','Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Baleares','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ceuta','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','La Rioja','Las Palmas','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza'];
 
@@ -44,6 +45,11 @@ export function passOk(u, pass) {
 
 // Estado de acceso de un usuario
 export function estado(u, ahora = Date.now()) {
+  if (u.tipo === 'empleado') { // el acceso del empleado depende de la cuenta de su jefe
+    if (u.bloqueado || !u._jefe) return { acceso: false, estado: 'bloqueado' };
+    const j = u._jefe;
+    return { acceso: j.acceso, estado: j.acceso ? 'empleado' : 'caducado', hasta: j.hasta, dias: j.dias };
+  }
   if (u.admin) return { acceso: true, estado: 'admin' };
   if (u.bloqueado) return { acceso: false, estado: 'bloqueado' };
   if (u.tipo === 'particular') return { acceso: false, estado: 'particular' };
@@ -62,7 +68,7 @@ export function estado(u, ahora = Date.now()) {
 }
 export function publico(u) {
   const { hash, salt, ...rest } = u;
-  return { ...rest, ...estado(u) };
+  return { ...rest, ...estado(u), ...(u._jefe ? { jefeEmpresa: u._jefe.empresa } : {}) };
 }
 
 // ---------- Sesión (cookie firmada) ----------
@@ -91,7 +97,16 @@ export function idSesion(req) {
 export async function usuarioSesion(req) {
   const id = idSesion(req);
   if (!id) return null;
-  return await leer(rutaUser(id));
+  return await conJefe(await leer(rutaUser(id)));
+}
+// Empleados: añade (sin guardarlo) el estado y la empresa de su jefe
+export async function conJefe(u) {
+  if (u && u.tipo === 'empleado' && u.jefe) {
+    const j = await leer(rutaUser(u.jefe));
+    const ok = j && (j.empleados || []).includes(u.id);
+    if (ok) Object.defineProperty(u, '_jefe', { enumerable: false, value: { id: j.id, empresa: j.empresa, ...estado(j) } });
+  }
+  return u;
 }
 
 export function json(res, status, obj, headers = {}) {

@@ -4,14 +4,16 @@
 // Se guarda cifrado (AES-256-GCM) con una clave propia de cada técnico.
 import crypto from 'node:crypto';
 import { get, put } from '@vercel/blob';
-import { usuarioSesion, estado, json, limpio } from './_lib.js';
+import { usuarioSesion, estado, json, limpio, leer, guardar, borrar, idDe, rutaUser, hashPass } from './_lib.js';
 
 const CAMPOS = {
   cliente: ['nombre', 'telefono', 'email', 'direccion', 'localidad', 'provincia', 'notas', 'informado', 'informadoFecha'],
   maquina: ['cid', 'tipo', 'marca', 'modelo', 'serie', 'instalada', 'horas', 'proxima', 'notas'],
-  visita: ['cid', 'mid', 'fecha', 'hora', 'tipo', 'hecha', 'importe', 'piezas', 'notas'],
+  visita: ['cid', 'mid', 'fecha', 'hora', 'tipo', 'hecha', 'importe', 'piezas', 'notas', 'asignado', 'parte', 'fin'],
 };
 const MAX_ITEMS = 5000;
+const MAX_EMPLEADOS = 20;
+const MAX_FOTOS = 4;
 
 const clave = uid => crypto.createHmac('sha256', process.env.SESSION_SECRET).update('taller:' + uid).digest();
 const ruta = uid => `taller/${uid}.bin`;
@@ -20,15 +22,21 @@ async function cargar(uid) {
   const r = await get(ruta(uid), { access: 'private', useCache: false }).catch(() => null);
   if (!r || !r.stream) return {};
   const buf = Buffer.from(await new Response(r.stream).arrayBuffer());
-  const d = crypto.createDecipheriv('aes-256-gcm', clave(uid), buf.subarray(0, 12));
-  d.setAuthTag(buf.subarray(12, 28));
-  return JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8')).items || {};
+  return JSON.parse(descifrar(uid, buf).toString('utf8')).items || {};
 }
-async function guardarTodo(uid, items) {
+function cifrar(uid, buf) {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', clave(uid), iv);
-  const enc = Buffer.concat([c.update(JSON.stringify({ items }), 'utf8'), c.final()]);
-  await put(ruta(uid), Buffer.concat([iv, c.getAuthTag(), enc]), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream' });
+  const enc = Buffer.concat([c.update(buf), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), enc]);
+}
+function descifrar(uid, buf) {
+  const d = crypto.createDecipheriv('aes-256-gcm', clave(uid), buf.subarray(0, 12));
+  d.setAuthTag(buf.subarray(12, 28));
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()]);
+}
+async function guardarTodo(uid, items) {
+  await put(ruta(uid), cifrar(uid, Buffer.from(JSON.stringify({ items }), 'utf8')), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream' });
 }
 
 function limpiar(k, src) {
@@ -36,12 +44,47 @@ function limpiar(k, src) {
   for (const f of CAMPOS[k]) {
     const v = src[f];
     if (f === 'informado' || f === 'hecha') o[f] = !!v;
+    else if (f === 'parte') o[f] = limpiarParte(v);
     else o[f] = limpio(v, f === 'notas' || f === 'piezas' ? 1000 : 160);
   }
   return o;
 }
 
+// Parte de trabajo: lo rellena el técnico o su empleado en la visita
+function limpiarParte(p) {
+  if (!p || typeof p !== 'object') return null;
+  const firma = typeof p.firma === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.firma) && p.firma.length < 80000 ? p.firma : '';
+  return {
+    trabajo: limpio(p.trabajo, 2000), firma, firmante: limpio(p.firmante, 80),
+    fotos: (Array.isArray(p.fotos) ? p.fotos : []).map(f => limpio(f, 40)).filter(f => /^[\w-]+$/.test(f)).slice(0, MAX_FOTOS),
+    por: limpio(p.por, 80), cerrado: limpio(p.cerrado, 30),
+  };
+}
+const rutaFoto = (dueno, fid) => `taller-fotos/${dueno}/${fid}.bin`;
+
 const csvCel = v => { const s = String(v ?? ''); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+
+// Mantenimiento hecho: la próxima revisión de esa máquina pasa a un año después
+function proxima(items, o) {
+  if (o.hecha && o.fecha && items[o.mid]?.k === 'maquina' && /manten|limpieza|revisi/i.test(o.tipo)) {
+    const d = new Date(o.fecha); d.setFullYear(d.getFullYear() + 1);
+    const prox = d.toISOString().slice(0, 10);
+    if (!items[o.mid].proxima || items[o.mid].proxima < prox) items[o.mid].proxima = prox;
+  }
+}
+async function subirFoto(res, dueno, items, vid, data) {
+  const v = items[vid];
+  if (!v || v.k !== 'visita') return json(res, 404, { error: 'Visita no encontrada' });
+  const buf = Buffer.from(String(data || '').replace(/^data:image\/jpeg;base64,/, ''), 'base64');
+  if (buf.length < 100 || buf.length > 1.5e6 || buf[0] !== 0xff || buf[1] !== 0xd8) return json(res, 400, { error: 'Foto no válida (JPG de hasta 1,5 MB)' });
+  v.parte = v.parte || limpiarParte({});
+  if (v.parte.fotos.length >= MAX_FOTOS) return json(res, 400, { error: 'Máximo ' + MAX_FOTOS + ' fotos por visita' });
+  const fid = crypto.randomBytes(9).toString('base64url');
+  await put(rutaFoto(dueno, fid), cifrar(dueno, buf), { access: 'private', addRandomSuffix: false, contentType: 'application/octet-stream' });
+  v.parte.fotos.push(fid);
+  await guardarTodo(dueno, items);
+  return json(res, 200, { fid, fotos: v.parte.fotos });
+}
 
 export default async function handler(req, res) {
   try {
@@ -49,7 +92,42 @@ export default async function handler(req, res) {
     if (!u) return json(res, 401, { error: 'Entra con tu cuenta' });
     if (u.tipo === 'particular') return json(res, 403, { error: 'Mi taller es solo para servicios técnicos' });
     if (u.bloqueado) return json(res, 403, { error: 'Cuenta desactivada' });
-    const items = await cargar(u.id);
+    const emp = u.tipo === 'empleado';
+    if (emp && !estado(u).acceso) return json(res, 402, { error: 'La cuenta de tu empresa no está activa. Avisa a tu responsable.' });
+    const dueno = emp ? u._jefe.id : u.id;
+    const items = await cargar(dueno);
+    const b0 = req.body || {};
+
+    // Fotos de los partes (cifradas igual que la agenda)
+    if (req.method === 'GET' && req.query.foto) {
+      const fid = limpio(req.query.foto, 40), v = items[limpio(req.query.v, 40)];
+      if (!v || v.k !== 'visita' || !(v.parte?.fotos || []).includes(fid) || (emp && v.asignado !== u.id)) return json(res, 404, { error: 'No encontrada' });
+      const r = await get(rutaFoto(dueno, fid), { access: 'private', useCache: false }).catch(() => null);
+      if (!r || !r.stream) return json(res, 404, { error: 'No encontrada' });
+      res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'private, max-age=86400');
+      return res.end(descifrar(dueno, Buffer.from(await new Response(r.stream).arrayBuffer())));
+    }
+
+    // ---- Empleado: solo ve sus visitas asignadas y rellena el parte ----
+    if (emp) {
+      const mias = Object.entries(items).filter(([, x]) => x.k === 'visita' && x.asignado === u.id);
+      if (req.method === 'GET') {
+        const out = {};
+        for (const [id, v] of mias) { out[id] = v; if (items[v.cid]) out[v.cid] = items[v.cid]; if (items[v.mid]) out[v.mid] = items[v.mid]; }
+        for (const [id, m] of Object.entries(items)) if (m.k === 'maquina' && out[m.cid]) out[id] = m;
+        return json(res, 200, { items: out, escribir: true, rol: 'empleado', empresa: u._jefe.empresa });
+      }
+      const v = items[limpio(b0.id, 40)];
+      if (!v || v.k !== 'visita' || v.asignado !== u.id) return json(res, 404, { error: 'Visita no encontrada' });
+      if (b0.accion === 'foto') return subirFoto(res, dueno, items, limpio(b0.id, 40), b0.data);
+      if (b0.accion !== 'parte') return json(res, 403, { error: 'Solo puedes rellenar el parte de tus visitas' });
+      const p = limpiarParte({ ...b0.parte, fotos: v.parte?.fotos || [], por: u.nombre || u.email });
+      v.parte = p; v.hecha = !!b0.hecha; v.piezas = limpio(b0.piezas ?? v.piezas, 1000);
+      if (v.hecha) { v.fin = new Date().toISOString(); p.cerrado = v.fin; proxima(items, v); }
+      v.editado = Date.now();
+      await guardarTodo(dueno, items);
+      return json(res, 200, { ok: true, visita: v });
+    }
 
     if (req.method === 'GET') {
       if (req.query.csv) {
@@ -67,12 +145,58 @@ export default async function handler(req, res) {
         res.setHeader('Cache-Control', 'no-store');
         return res.end('\ufeff' + filas.map(f => f.map(csvCel).join(';')).join('\r\n'));
       }
-      return json(res, 200, { items, escribir: estado(u).acceso });
+      const equipo = [];
+      for (const eid of u.empleados || []) { const e = await leer(rutaUser(eid)); if (e) equipo.push({ id: e.id, nombre: e.nombre, email: e.email }); }
+      return json(res, 200, { items, escribir: estado(u).acceso, equipo });
     }
 
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
     if (!estado(u).acceso) return json(res, 402, { error: 'Tu acceso no está activo: puedes ver y exportar tus datos, pero no cambiarlos.' });
-    const b = req.body || {};
+    const b = b0;
+
+    // ---- Equipo: alta, baja y nueva contraseña de empleados ----
+    if (b.accion === 'empleadoAlta') {
+      if (u.tipo !== 'tecnico' && !u.admin) return json(res, 403, { error: 'Solo el titular' });
+      const email = limpio(b.email).toLowerCase(), nombre = limpio(b.nombre, 80);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !nombre) return json(res, 400, { error: 'Pon nombre y un email válido' });
+      if ((u.empleados || []).length >= MAX_EMPLEADOS) return json(res, 400, { error: 'Máximo ' + MAX_EMPLEADOS + ' empleados' });
+      const id = idDe(email);
+      if (await leer(rutaUser(id))) return json(res, 400, { error: 'Ese email ya tiene cuenta en SAT BIOMASA' });
+      const pass = crypto.randomBytes(6).toString('base64url');
+      const { salt, hash } = hashPass(pass);
+      await guardar(rutaUser(id), { id, email, nombre, tipo: 'empleado', jefe: u.id, empresa: u.empresa, salt, hash, creado: new Date().toISOString() });
+      u.empleados = [...(u.empleados || []), id];
+      await guardar(rutaUser(u.id), u);
+      return json(res, 200, { id, pass });
+    }
+    if (b.accion === 'empleadoBaja' || b.accion === 'empleadoClave') {
+      const id = limpio(b.empleado, 40);
+      if (!(u.empleados || []).includes(id)) return json(res, 404, { error: 'Empleado no encontrado' });
+      const e = await leer(rutaUser(id));
+      if (b.accion === 'empleadoClave') {
+        if (!e) return json(res, 404, { error: 'Empleado no encontrado' });
+        const pass = crypto.randomBytes(6).toString('base64url');
+        Object.assign(e, hashPass(pass)); await guardar(rutaUser(id), e);
+        return json(res, 200, { pass });
+      }
+      if (e && e.tipo === 'empleado' && e.jefe === u.id) await borrar(rutaUser(id));
+      u.empleados = u.empleados.filter(x => x !== id);
+      await guardar(rutaUser(u.id), u);
+      for (const v of Object.values(items)) if (v.k === 'visita' && v.asignado === id) v.asignado = '';
+      await guardarTodo(u.id, items);
+      return json(res, 200, { ok: true });
+    }
+    if (b.accion === 'foto') return subirFoto(res, u.id, items, limpio(b.id, 40), b.data);
+    if (b.accion === 'parte') {
+      const v = items[limpio(b.id, 40)];
+      if (!v || v.k !== 'visita') return json(res, 404, { error: 'Visita no encontrada' });
+      v.parte = limpiarParte({ ...b.parte, fotos: v.parte?.fotos || [], por: u.nombre || u.email });
+      v.hecha = !!b.hecha; v.piezas = limpio(b.piezas ?? v.piezas, 1000);
+      if (v.hecha) { v.fin = new Date().toISOString(); v.parte.cerrado = v.fin; proxima(items, v); }
+      v.editado = Date.now();
+      await guardarTodo(u.id, items);
+      return json(res, 200, { ok: true, visita: v });
+    }
 
     if (b.accion === 'guardar') {
       const it = b.item || {};
@@ -85,11 +209,11 @@ export default async function handler(req, res) {
       if (it.k !== 'cliente' && items[o.cid]?.k !== 'cliente') return json(res, 400, { error: 'Cliente no encontrado' });
       o.creado = items[id]?.creado || Date.now(); o.editado = Date.now();
       items[id] = o;
-      // Mantenimiento hecho: la próxima revisión de esa máquina pasa a un año después
-      if (o.k === 'visita' && o.hecha && o.fecha && items[o.mid]?.k === 'maquina' && /manten|limpieza|revisi/i.test(o.tipo)) {
-        const d = new Date(o.fecha); d.setFullYear(d.getFullYear() + 1);
-        const prox = d.toISOString().slice(0, 10);
-        if (!items[o.mid].proxima || items[o.mid].proxima < prox) items[o.mid].proxima = prox;
+      if (o.k === 'visita') {
+        if (o.asignado && !(u.empleados || []).includes(o.asignado)) o.asignado = '';
+        if (o.parte) o.parte.fotos = items[id]?.parte?.fotos || []; // las fotos solo se añaden con accion 'foto'
+        else if (items[id]?.parte) o.parte = items[id].parte;
+        proxima(items, o);
       }
       await guardarTodo(u.id, items);
       return json(res, 200, { id, items });

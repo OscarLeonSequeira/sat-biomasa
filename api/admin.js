@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import {
   leer, guardar, borrar, listar, rutaUser, hashPass, publico, estado,
-  usuarioSesion, json, limpio, PRECIOS,
+  usuarioSesion, json, limpio, PRECIOS, PRECIO_EMPLEADO,
 } from './_lib.js';
 
 const DIA = 86400000;
@@ -21,9 +21,9 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const rutas = await listar('users/');
-      const users = (await Promise.all(rutas.map(leer))).filter(Boolean).map(publico);
+      const users = (await Promise.all(rutas.map(leer))).filter(u => u && u.tipo !== 'empleado').map(publico);
       users.sort((a, b) => (b.creado || '').localeCompare(a.creado || ''));
-      return json(res, 200, { users, precios: PRECIOS });
+      return json(res, 200, { users, precios: PRECIOS, precioEmpleado: PRECIO_EMPLEADO });
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
 
@@ -48,7 +48,7 @@ export default async function handler(req, res) {
         const despues = sumar(base, tipo);
         u.historial = u.historial || [];
         u.historial.push({
-          fecha: ahora, tipo, importe: tipo === 'regalo' ? 0 : PRECIOS[tipo],
+          fecha: ahora, tipo, importe: tipo === 'regalo' ? 0 : Math.round((PRECIOS[tipo] + (u.empleados || []).length * PRECIO_EMPLEADO[tipo]) * 100) / 100, empleados: (u.empleados || []).length,
           forma: tipo === 'regalo' ? 'Regalo' : (limpio(b.forma, 20) || 'Bizum'),
           antes: u.pagadoHasta || null, despues,
         });

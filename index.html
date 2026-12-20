@@ -35,6 +35,8 @@ main{padding:12px 16px 60px;max-width:900px;margin:0 auto}
 .tform{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px 14px;margin:8px 0}
 .tform textarea{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:9px;font-family:inherit;box-sizing:border-box}
 .tform .acc{display:flex;gap:8px;flex-wrap:wrap}.tform .acc a{padding:8px 14px;border-radius:9px;background:var(--acc);color:#fff;text-decoration:none;font-weight:700;font-size:14px}.tform .acc a.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.firma{width:100%;height:160px;border:1px dashed var(--line);border-radius:9px;background:#fff;touch-action:none}
+.fotos{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.fotos img{width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .tform .fila{display:flex;gap:8px}.tform .fila>div{flex:1}.sub{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}.sub h3{margin:0;font-size:15px}
 #redMapa{height:340px;border-radius:12px;border:1px solid var(--line);margin:0 0 12px;z-index:0}
 .pin{background:#c2410c;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #fff;box-shadow:0 1px 4px #0006}
@@ -188,8 +190,11 @@ select{width:100%;padding:10px 12px;font-size:16px;border:1px solid var(--line);
   <input id="tq" type="search" placeholder="Busca cliente, localidad, teléfono, marca o nº de serie" autocomplete="off">
   <div class="filters" id="tf">
     <button data-t="" class="on">Clientes</button>
-    <button data-t="rev">Revisiones pendientes</button>
+    <button data-t="agenda">Agenda</button>
+    <button data-t="rev">Revisiones</button>
+    <button data-t="equipo">Equipo</button>
     <button data-t="nuevo">+ Cliente</button>
+    <button data-t="importar">Importar</button>
     <button data-t="csv">Exportar Excel</button>
   </div>
 </header>
@@ -314,6 +319,7 @@ $('#bRecargar').onclick=()=>init();
 function pagarTxt(){
   return '<p><b>Cómo pagar:</b> haz un Bizum al <b>'+TEL+'</b> con el concepto <b>SAT '+esc(ME.email)+'</b>.</p>'+
     '<p>Cuota mensual: <b>'+eur(4.99)+'</b> (IVA incluido) · Anual: <b>'+eur(49.9)+'</b> (IVA incluido, dos meses gratis).</p>'+
+    ((ME.empleados||[]).length?'<p>Con tus <b>'+ME.empleados.length+'</b> empleado'+(ME.empleados.length>1?'s':'')+': <b>'+eur(4.99+ME.empleados.length)+'</b> al mes o <b>'+eur(49.9+9.9*ME.empleados.length)+'</b> al año (cada empleado suma 1 €/mes o 9,90 €/año).</p>':'<p>Cada empleado que añadas en Mi taller suma 1 €/mes o 9,90 €/año.</p>')+
     '<p>En cuanto lo veamos lo apuntamos y se activa tu acceso. Si prefieres transferencia o factura, escríbenos por WhatsApp al mismo número.</p>';
 }
 function route(){
@@ -326,6 +332,13 @@ function route(){
   }
   if(ME.estado==='bloqueado'){
     $('#esperaTxt').innerHTML='<h2>Cuenta desactivada</h2><p>Contacta con nosotros por WhatsApp al <b>'+TEL+'</b>.</p>';
+    return show('vEspera');
+  }
+  const emp=ME.tipo==='empleado';
+  ['bRed','bFicha','bAporte'].forEach(b=>$('#'+b).classList.toggle('hidden',emp));
+  $('#bTaller').textContent=emp?'Mi agenda':'Mi taller';
+  if(!ME.acceso&&emp){
+    $('#esperaTxt').innerHTML='<h2>Acceso no activo</h2><p>La cuenta de '+esc(ME.jefeEmpresa||'tu empresa')+' no está activa ahora mismo. Avisa a tu responsable.</p>';
     return show('vEspera');
   }
   if(!ME.acceso){
@@ -419,18 +432,22 @@ function cargarDocs(){
 }
 
 // ---------- Mi taller ----------
-let TI={},TW=true,tVista='',tCli=null;
+let TI={},TW=true,tVista='',tCli=null,TEQ=[],TROL='',tDia='',tQuien='';
 const TIPOS_M=['Estufa de pellet (aire)','Estufa de pellet (agua)','Caldera de pellet','Insertable','Estufa de leña','Otra'];
 const TIPOS_V=['Limpieza y mantenimiento','Avería','Instalación','Puesta en marcha','Revisión','Otra'];
-const hoy=()=>new Date().toISOString().slice(0,10);
+const hoy=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const FORM={
   cliente:[['nombre','Nombre y apellidos'],['telefono','Teléfono','tel'],['email','Email','email'],['direccion','Dirección'],['localidad','Localidad'],['provincia','Provincia'],['notas','Notas','area'],['informado','Le he informado de cómo trato sus datos (RGPD)','chk']],
   maquina:[['tipo','Tipo',TIPOS_M],['marca','Marca'],['modelo','Modelo'],['serie','Nº de serie'],['instalada','Fecha de instalación','date'],['horas','Horas de funcionamiento'],['proxima','Próxima revisión','date'],['notas','Notas','area']],
-  visita:[['fecha','Fecha','date'],['hora','Hora','time'],['tipo','Tipo',TIPOS_V],['mid','Máquina','maq'],['hecha','Hecha','chk'],['importe','Importe (€)'],['piezas','Piezas cambiadas','area'],['notas','Notas','area']]
+  visita:[['fecha','Fecha','date'],['hora','Hora','time'],['tipo','Tipo',TIPOS_V],['mid','Máquina','maq'],['asignado','Asignar a','emp'],['hecha','Hecha','chk'],['importe','Importe (€)'],['piezas','Piezas cambiadas','area'],['notas','Notas','area']]
 };
 function abrirTaller(){show('vTaller');cargarTaller()}
 async function cargarTaller(){
-  try{const j=await api('/api/taller');TI=j.items||{};TW=j.escribir;pintarTaller()}
+  try{const j=await api('/api/taller');TI=j.items||{};TW=j.escribir;TEQ=j.equipo||[];TROL=j.rol||'';
+    document.querySelectorAll('#tf button').forEach(b=>b.classList.toggle('hidden',TROL==='empleado'&&b.dataset.t!=='agenda'));
+    $('#tq').classList.toggle('hidden',TROL==='empleado');
+    if(TROL==='empleado'&&tVista!=='agenda'){tVista='agenda';document.querySelectorAll('#tf button').forEach(x=>x.classList.toggle('on',x.dataset.t==='agenda'))}
+    pintarTaller()}
   catch(e){$('#tInfo').textContent=e.message}
 }
 const lista=k=>Object.entries(TI).filter(([,x])=>x.k===k);
@@ -439,6 +456,9 @@ function estadoProx(f){if(!f)return '';const d=(new Date(f)-new Date(hoy()))/864
 function pintarTaller(){
   if(tCli&&TI[tCli])return fichaCli(tCli);
   tCli=null;
+  if(tVista==='agenda')return pintarAgenda();
+  if(tVista==='equipo')return pintarEquipo();
+  if(tVista==='importar')return pintarImportar();
   const q=norm($('#tq').value.trim());
   if(tVista==='rev'){
     const ms=lista('maquina').filter(([,m])=>m.proxima&&estadoProx(m.proxima)).sort((a,b)=>a[1].proxima.localeCompare(b[1].proxima));
@@ -458,6 +478,7 @@ function formHTML(k,o,id){
     if(t==='chk')return '<label class="chk"><input type="checkbox" name="'+f+'"'+(v?' checked':'')+'> <span>'+l+'</span></label>';
     if(t==='area')return '<label>'+l+'</label><textarea name="'+f+'" rows="2">'+esc(v)+'</textarea>';
     if(Array.isArray(t))return '<label>'+l+'</label><select name="'+f+'">'+t.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')+(v&&!t.includes(v)?'<option selected>'+esc(v)+'</option>':'')+'</select>';
+    if(t==='emp')return TEQ.length?'<label>'+l+'</label><select name="'+f+'"><option value="">Yo</option>'+TEQ.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===v?' selected':'')+'>'+esc(e.nombre)+'</option>').join('')+'</select>':'';
     if(t==='maq')return '<label>'+l+'</label><select name="'+f+'"><option value="">—</option>'+maqsDe(o.cid||tCli).map(([mid,m])=>'<option value="'+esc(mid)+'"'+(mid===v?' selected':'')+'>'+esc([m.tipo,m.marca,m.modelo].filter(Boolean).join(' '))+'</option>').join('')+'</select>';
     return '<label>'+l+'</label><input name="'+f+'" type="'+(t||'text')+'" value="'+esc(v)+'">';
   }).join('')+'<button class="btn" type="submit">Guardar</button>'+(id?'<button class="btn sec" type="button" data-borrar="'+esc(id)+'">Borrar</button>':'')+'<button class="btn sec" type="button" data-cerrar="1">Cancelar</button><div class="err"></div></form>';
@@ -473,7 +494,7 @@ function fichaCli(cid){
     '<div class="sub"><h3>Máquinas ('+ms.length+')</h3>'+(TW?'<button class="link" data-nuevo="maquina">+ Añadir máquina</button>':'')+'</div>'+
     ms.map(([id,m])=>'<div class="tc" data-editar="'+esc(id)+'"><b>'+esc([m.marca,m.modelo].filter(Boolean).join(' ')||m.tipo)+'</b><div class="meta">'+esc(m.tipo||'')+(m.serie?' · S/N '+esc(m.serie):'')+(m.proxima?' · <span class="'+estadoProx(m.proxima)+'">Revisión '+fmt(m.proxima)+'</span>':'')+'</div></div>').join('')+
     '<div class="sub"><h3>Visitas ('+vs.length+')</h3>'+(TW?'<button class="link" data-nuevo="visita">+ Añadir visita</button>':'')+'</div>'+
-    vs.map(([id,v])=>{const m=TI[v.mid];return '<div class="tc" data-editar="'+esc(id)+'"><b>'+fmt(v.fecha)+(v.hora?' '+esc(v.hora):'')+' · '+esc(v.tipo||'')+'</b>'+(v.hecha?'':' <span class="pronto">Pendiente</span>')+'<div class="meta">'+(m?esc([m.marca,m.modelo].filter(Boolean).join(' '))+' · ':'')+esc(v.notas||'')+(v.piezas?' · Piezas: '+esc(v.piezas):'')+(v.importe?' · '+esc(v.importe)+' €':'')+'</div></div>'}).join('');
+    vs.map(([id,v])=>{const m=TI[v.mid];return '<div class="tc" data-editar="'+esc(id)+'"><b>'+fmt(v.fecha)+(v.hora?' '+esc(v.hora):'')+' · '+esc(v.tipo||'')+'</b>'+(v.hecha?'':' <span class="pronto">Pendiente</span>')+(v.asignado?' · '+esc(nomEmp(v.asignado)):'')+(v.parte?' · <button class="link" data-parte="'+esc(id)+'">Parte</button>':' · <button class="link" data-parte="'+esc(id)+'">Hacer parte</button>')+'<div class="meta">'+(m?esc([m.marca,m.modelo].filter(Boolean).join(' '))+' · ':'')+esc(v.notas||'')+(v.piezas?' · Piezas: '+esc(v.piezas):'')+(v.importe?' · '+esc(v.importe)+' €':'')+'</div></div>'}).join('');
 }
 function editar(k,id,o){const box=tCli?$('#tEdit'):$('#tList');const h=formHTML(k,o,id);if(tCli){box.innerHTML=h}else{box.insertAdjacentHTML('afterbegin',h)}box.querySelector('form').scrollIntoView({behavior:'smooth',block:'center'})}
 $('#vTaller').addEventListener('click',async e=>{
@@ -483,6 +504,8 @@ $('#vTaller').addEventListener('click',async e=>{
   const nb=t.closest('[data-nuevo]');if(nb){if(!TW)return;const k=nb.dataset.nuevo;return editar(k,'',k==='visita'?{cid:tCli,fecha:hoy(),hecha:true,mid:(maqsDe(tCli)[0]||[''])[0]}:{cid:tCli})}
   const bb=t.closest('[data-borrar]');if(bb){if(!confirm('¿Borrar este registro'+(TI[bb.dataset.borrar]?.k==='cliente'?' con todas sus máquinas y visitas':'')+'?'))return;
     try{const j=await api('/api/taller',{accion:'borrar',id:bb.dataset.borrar});TI=j.items;if(!TI[tCli])tCli=null;pintarTaller()}catch(er){alert(er.message)}return}
+  const pb=t.closest('[data-parte]');if(pb){e.stopPropagation();return abrirParte(pb.dataset.parte)}
+  const ac=t.closest('[data-acc]');if(ac)return accionTaller(ac.dataset.acc,ac.dataset.id,ac);
   const ed=t.closest('[data-editar]');if(ed){e.preventDefault();if(!TW)return;const id=ed.dataset.editar;return editar(TI[id].k,id,TI[id])}
   const c=t.closest('[data-c]');if(c){fichaCli(c.dataset.c);window.scrollTo(0,0)}
 });
@@ -496,9 +519,167 @@ $('#vTaller').addEventListener('submit',async e=>{
 });
 $('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.t;
   if(v==='csv'){location.href='/api/taller?csv=1';return}
+  if(v==='agenda'&&!tDia)tDia=hoy();
   if(v==='nuevo'){if(!TW)return;tCli=null;tVista='';pintarTaller();return editar('cliente','',{provincia:ME.provincia||''})}
   tVista=v;tCli=null;document.querySelectorAll('#tf button').forEach(x=>x.classList.toggle('on',x===b));pintarTaller()});
 $('#tq').addEventListener('input',()=>{tCli=null;clearTimeout(window._tt);window._tt=setTimeout(pintarTaller,150)});
+const nomEmp=id=>(TEQ.find(e=>e.id===id)||{}).nombre||'Empleado';
+const dirCli=c=>[c.direccion,c.localidad,c.provincia].filter(Boolean).join(', ');
+// ----- Agenda del día y ruta -----
+function pintarAgenda(){
+  if(!tDia)tDia=hoy();
+  const emp=TROL==='empleado';
+  let vs=lista('visita').filter(([,v])=>v.fecha===tDia&&(emp||!tQuien||(tQuien==='yo'?!v.asignado:v.asignado===tQuien)));
+  vs.sort((a,b)=>(a[1].hora||'99').localeCompare(b[1].hora||'99'));
+  const pend=emp?lista('visita').filter(([,v])=>!v.hecha&&v.fecha&&v.fecha<tDia).length:0;
+  $('#tInfo').innerHTML='<div class="fila" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><div><label>Día</label><input type="date" id="tDia" value="'+tDia+'"></div>'+
+    (!emp&&TEQ.length?'<div><label>De</label><select id="tQuien"><option value="">Todos</option><option value="yo"'+(tQuien==='yo'?' selected':'')+'>Yo</option>'+TEQ.map(e=>'<option value="'+esc(e.id)+'"'+(tQuien===e.id?' selected':'')+'>'+esc(e.nombre)+'</option>').join('')+'</select></div>':'')+
+    '</div><p>'+vs.length+' visita'+(vs.length===1?'':'s')+' · '+vs.filter(([,v])=>v.hecha).length+' hecha'+(vs.filter(([,v])=>v.hecha).length===1?'':'s')+(pend?' · <span class="pronto">'+pend+' pendientes de días anteriores</span>':'')+
+    (vs.length?' · <a class="link" target="_blank" rel="noopener" href="'+rutaURL(vs)+'">🗺️ Ruta del día en Google Maps</a>':'')+(!emp?' · <button class="link" data-acc="recargar">Actualizar</button>':'')+'</p>';
+  $('#tList').innerHTML=vs.map(([id,v])=>{const c=TI[v.cid]||{},m=TI[v.mid]||{};const tel=(c.telefono||'').replace(/\D/g,'');const mm=[m.marca,m.modelo].filter(Boolean).join(' ');
+    return '<div class="tform" style="padding-top:10px"><b>'+(v.hora?esc(v.hora)+' · ':'')+esc(c.nombre||'')+'</b> '+(v.hecha?'<span class="st pagando">Hecha</span>':'<span class="st pendiente">Pendiente</span>')+
+      '<div class="meta">'+esc(v.tipo||'')+(mm?' · '+esc(mm):'')+(m.serie?' · S/N '+esc(m.serie):'')+(!emp&&v.asignado?' · '+esc(nomEmp(v.asignado)):'')+'</div>'+
+      '<div class="meta">'+esc(dirCli(c))+'</div>'+(v.notas?'<p>'+esc(v.notas)+'</p>':'')+
+      '<div class="acc" style="margin-top:6px">'+(tel?'<a href="tel:'+tel+'">Llamar</a>':'')+(dirCli(c)?'<a class="sec" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dirCli(c))+'">Ir</a>':'')+
+      (mm?'<a class="sec" href="#" data-acc="fichas" data-id="'+esc(mm)+'">Fichas '+esc(m.marca||'')+'</a>':'')+'<a class="sec" href="#" data-parte="'+esc(id)+'">'+(v.parte?'Ver parte':'Hacer parte')+'</a></div><div id="parte-'+esc(id)+'"></div></div>'}).join('')||'<p class="meta">No hay visitas este día.</p>';
+  const d=$('#tDia');if(d)d.onchange=()=>{tDia=d.value||hoy();pintarAgenda()};
+  const q=$('#tQuien');if(q)q.onchange=()=>{tQuien=q.value;pintarAgenda()};
+}
+function rutaURL(vs){
+  const ds=vs.map(([,v])=>dirCli(TI[v.cid]||{})).filter(Boolean);
+  if(!ds.length)return '#';
+  const dest=ds.pop();
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest)+(ds.length?'&waypoints='+encodeURIComponent(ds.slice(0,9).join('|')):'');
+}
+// ----- Parte de trabajo: texto, piezas, fotos y firma -----
+function abrirParte(id){
+  const v=TI[id];if(!v)return;
+  let box=$('#parte-'+id);
+  if(!box){fichaCli(v.cid);$('#tEdit').insertAdjacentHTML('beforeend','<div id="parte-'+esc(id)+'"></div>');box=$('#parte-'+id)}
+  if(box.innerHTML){box.innerHTML='';return}
+  const p=v.parte||{},c=TI[v.cid]||{};
+  box.innerHTML='<form class="tform" data-parteform="'+esc(id)+'" onsubmit="return false"><h3 style="margin:10px 0 0">Parte de trabajo</h3>'+
+    '<label>Trabajo realizado</label><textarea name="trabajo" rows="3">'+esc(p.trabajo||'')+'</textarea>'+
+    '<label>Piezas cambiadas</label><textarea name="piezas" rows="2">'+esc(v.piezas||'')+'</textarea>'+
+    '<label>Fotos ('+(p.fotos||[]).length+'/4)</label><div class="fotos">'+(p.fotos||[]).map(f=>'<a target="_blank" href="/api/taller?foto='+f+'&v='+esc(id)+'"><img src="/api/taller?foto='+f+'&v='+esc(id)+'"></a>').join('')+'</div>'+
+    ((p.fotos||[]).length<4?'<input type="file" accept="image/*" capture="environment" data-foto="'+esc(id)+'">':'')+
+    '<label>Firma del cliente</label>'+(p.firma?'<img src="'+p.firma+'" style="max-width:100%;border:1px solid var(--line);border-radius:9px"><button type="button" class="link" data-acc="refirmar" data-id="'+esc(id)+'">Volver a firmar</button>':'<canvas class="firma" width="600" height="220"></canvas><button type="button" class="link" data-acc="limpiarFirma">Borrar firma</button>')+
+    '<label>Nombre de quien firma</label><input type="text" name="firmante" value="'+esc(p.firmante||c.nombre||'')+'">'+
+    '<button class="btn" type="button" data-acc="cerrarParte" data-id="'+esc(id)+'">'+(v.hecha?'Guardar parte':'Terminar visita y guardar parte')+'</button>'+
+    (v.hecha?'':'<button class="btn sec" type="button" data-acc="guardarParte" data-id="'+esc(id)+'">Guardar sin terminar</button>')+
+    '<button class="btn sec" type="button" data-acc="pdf" data-id="'+esc(id)+'">Ver / descargar PDF</button>'+
+    (p.cerrado?'<p class="meta">Cerrado '+new Date(p.cerrado).toLocaleString('es-ES')+(p.por?' por '+esc(p.por):'')+'</p>':'')+'<div class="err"></div></form>';
+  const cv=box.querySelector('canvas.firma');if(cv)firmaPad(cv);
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function firmaPad(cv){
+  const g=cv.getContext('2d');g.lineWidth=3;g.lineCap='round';g.strokeStyle='#111';let on=false;cv._firmado=false;
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=e=>{on=true;cv.setPointerCapture(e.pointerId);const [x,y]=pt(e);g.beginPath();g.moveTo(x,y)};
+  cv.onpointermove=e=>{if(!on)return;const [x,y]=pt(e);g.lineTo(x,y);g.stroke();cv._firmado=true};
+  cv.onpointerup=()=>on=false;
+}
+async function fotoJPG(file){
+  const img=await createImageBitmap(file);const k=Math.min(1,1280/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',0.72);
+}
+$('#vTaller').addEventListener('change',async e=>{
+  const f=e.target.closest('[data-foto]');if(f&&f.files[0]){const id=f.dataset.foto;f.disabled=true;
+    try{const j=await api('/api/taller',{accion:'foto',id,data:await fotoJPG(f.files[0])});TI[id].parte=Object.assign(TI[id].parte||{},{fotos:j.fotos});$('#parte-'+id).innerHTML='';abrirParte(id)}
+    catch(er){alert(er.message);f.disabled=false}}
+  const im=e.target.closest('#impFile');if(im&&im.files[0])leerImport(im.files[0]);
+});
+async function accionTaller(acc,id,el){
+  if(acc==='recargar')return cargarTaller();
+  if(acc==='fichas'){$('#q').value=id;show('vApp');marca='';buscar();return}
+  if(acc==='limpiarFirma'){const cv=el.closest('form').querySelector('canvas');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._firmado=false;return}
+  if(acc==='refirmar'){TI[id].parte.firma='';$('#parte-'+id).innerHTML='';return abrirParte(id)}
+  if(acc==='pdf')return pdfParte(id);
+  if(acc==='cerrarParte'||acc==='guardarParte'){
+    const f=el.closest('form'),cv=f.querySelector('canvas'),p=TI[id].parte||{};
+    const firma=cv?(cv._firmado?cv.toDataURL('image/png'):''):(p.firma||'');
+    const hecha=acc==='cerrarParte'?true:!!TI[id].hecha;
+    if(acc==='cerrarParte'&&!f.trabajo.value.trim())return f.querySelector('.err').textContent='Escribe el trabajo realizado';
+    el.disabled=true;
+    try{const j=await api('/api/taller',{accion:'parte',id,hecha,piezas:f.piezas.value,parte:{trabajo:f.trabajo.value,firma,firmante:f.firmante.value}});
+      TI[id]=j.visita;if(hecha&&TI[j.visita.mid])await cargarTaller();else pintarTaller()}
+    catch(er){f.querySelector('.err').textContent=er.message;el.disabled=false}
+    return;
+  }
+  if(acc==='empAlta'){const f=el.closest('form');el.disabled=true;
+    try{const j=await api('/api/taller',{accion:'empleadoAlta',nombre:f.nombre.value,email:f.email.value});
+      await cargarTaller();$('#tList').insertAdjacentHTML('afterbegin','<div class="aviso">Cuenta creada. Pásale a <b>'+esc(f.nombre.value)+'</b> estos datos para entrar en app.nuevasenergias.es:<br>Email: <b>'+esc(f.email.value)+'</b><br>Contraseña: <b>'+esc(j.pass)+'</b><br>Solo se muestra ahora: apúntala.</div>')}
+    catch(er){f.querySelector('.err').textContent=er.message;el.disabled=false}return}
+  if(acc==='empClave'){if(!confirm('¿Crear una contraseña nueva para este empleado?'))return;
+    try{const j=await api('/api/taller',{accion:'empleadoClave',empleado:id});alert('Nueva contraseña: '+j.pass+'\nApúntala: solo se muestra ahora.')}catch(er){alert(er.message)}return}
+  if(acc==='empBaja'){if(!confirm('¿Dar de baja a este empleado? Ya no podrá entrar y sus visitas quedarán sin asignar.'))return;
+    try{await api('/api/taller',{accion:'empleadoBaja',empleado:id});await cargarTaller()}catch(er){alert(er.message)}return}
+  if(acc==='impOk')return importarYa(el);
+}
+function pdfParte(id){
+  const v=TI[id],p=v.parte||{},c=TI[v.cid]||{},m=TI[v.mid]||{};
+  const w=window.open('','_blank');if(!w)return alert('Permite las ventanas emergentes para ver el PDF');
+  const fila=(a,b)=>b?'<tr><th>'+a+'</th><td>'+esc(b).replace(/\n/g,'<br>')+'</td></tr>':'';
+  w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Parte '+esc(c.nombre||'')+' '+esc(v.fecha||'')+'</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin:14px 0}th{text-align:left;width:32%;vertical-align:top;padding:6px;border-bottom:1px solid #ddd;font-size:13px;color:#555}td{padding:6px;border-bottom:1px solid #ddd}img.f{width:48%;margin:1%;border-radius:6px}.firma{max-width:320px;border:1px solid #ccc;border-radius:6px}@media print{button{display:none}}</style></head><body>'+
+    '<h1>Parte de trabajo</h1><p>'+esc(ME.empresa||ME.jefeEmpresa||'')+'</p><table>'+
+    fila('Fecha',fmt(v.fecha)+(v.hora?' '+v.hora:''))+fila('Cliente',c.nombre)+fila('Dirección',dirCli(c))+fila('Teléfono',c.telefono)+
+    fila('Máquina',[m.tipo,m.marca,m.modelo].filter(Boolean).join(' '))+fila('Nº de serie',m.serie)+fila('Tipo de visita',v.tipo)+
+    fila('Trabajo realizado',p.trabajo)+fila('Piezas',v.piezas)+fila('Importe',v.importe?v.importe+' €':'')+fila('Técnico',p.por)+fila('Próxima revisión',m.proxima?fmt(m.proxima):'')+'</table>'+
+    ((p.fotos||[]).length?'<div>'+p.fotos.map(f=>'<img class="f" src="'+location.origin+'/api/taller?foto='+f+'&v='+id+'">').join('')+'</div>':'')+
+    (p.firma?'<p>Firma del cliente'+(p.firmante?' ('+esc(p.firmante)+')':'')+':</p><img class="firma" src="'+p.firma+'">':'')+
+    '<p><button onclick="print()">Guardar como PDF / Imprimir</button></p></body></html>');
+  w.document.close();
+}
+// ----- Equipo -----
+function pintarEquipo(){
+  $('#tInfo').innerHTML='Tus empleados entran con su email y solo ven las visitas que les asignes. Cada uno suma 1 €/mes (o 9,90 €/año) a tu cuota.';
+  $('#tList').innerHTML=TEQ.map(e=>'<div class="tc"><b>'+esc(e.nombre)+'</b><div class="meta">'+esc(e.email)+'</div><div class="acc" style="display:flex;gap:10px;margin-top:6px"><button class="link" data-acc="empClave" data-id="'+esc(e.id)+'">Nueva contraseña</button><button class="link" data-acc="empBaja" data-id="'+esc(e.id)+'">Dar de baja</button></div></div>').join('')+
+    (TW?'<form class="tform" onsubmit="return false"><h3 style="margin:10px 0 0">Añadir empleado</h3><label>Nombre</label><input type="text" name="nombre"><label>Email</label><input type="email" name="email"><button class="btn" type="button" data-acc="empAlta">Crear cuenta</button><div class="err"></div></form>':'');
+}
+// ----- Importar clientes (Excel o CSV) -----
+let IMP=null;
+function pintarImportar(){
+  $('#tInfo').innerHTML='Sube tu lista de clientes en Excel (.xlsx) o CSV. Una fila por cliente (o por máquina). Reconozco columnas como Nombre/Cliente, Teléfono/Móvil, Email, Dirección, Población/Localidad, Provincia, Marca, Modelo, Nº serie, Notas.';
+  $('#tList').innerHTML='<div class="tform" style="padding-top:12px"><input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv"><div id="impRes"></div></div>';
+}
+function cargarXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+function csvFilas(txt){const sep=(txt.split('\n')[0].match(/;/g)||[]).length>=(txt.split('\n')[0].match(/,/g)||[]).length?';':',';const out=[];let f=[''],q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];if(q){if(ch==='"'){if(txt[i+1]==='"'){f[f.length-1]+='"';i++}else q=false}else f[f.length-1]+=ch}
+    else if(ch==='"')q=true;else if(ch===sep)f.push('');else if(ch==='\n'){out.push(f);f=['']}else if(ch!=='\r')f[f.length-1]+=ch}
+  if(f.length>1||f[0])out.push(f);return out}
+async function leerImport(file){
+  const res=$('#impRes');res.innerHTML='<p class="meta">Leyendo…</p>';
+  try{
+    let filas;
+    if(/\.xlsx?$/i.test(file.name)){await cargarXLSX();const wb=XLSX.read(await file.arrayBuffer());filas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})}
+    else filas=csvFilas((await file.text()).replace(/^\ufeff/,''));
+    filas=filas.filter(f=>f.some(x=>String(x).trim()));
+    const hi=filas.findIndex(f=>f.some(x=>/nombre|cliente|raz[oó]n/i.test(x)));
+    if(hi<0)throw new Error('No encuentro una columna de nombre o cliente en la primera filas del archivo');
+    const cab=filas[hi].map(x=>norm(String(x)));
+    const col=re=>cab.findIndex(h=>re.test(h));
+    const C={nombre:col(/^(nombre|cliente|razon social|nombre cliente|nombre completo)/),ape:col(/^apellido/),telefono:col(/tel|movil|celular/),email:col(/mail|correo/),direccion:col(/direc|domicilio|calle/),localidad:col(/localidad|poblacion|municipio|ciudad|pueblo/),provincia:col(/provincia/),marca:col(/^marca/),modelo:col(/modelo/),serie:col(/serie|n.?º? ?serie|numero de serie/),tipo:col(/^tipo|aparato|equipo/),notas:col(/nota|observ|coment/),ultima:col(/ultim|fecha/)};
+    if(C.nombre<0)C.nombre=col(/nombre|cliente/);
+    const g=(f,k)=>C[k]>=0?String(f[C[k]]||'').trim():'';
+    const items={},porCli={};let nc=0,nm=0;const sello=Date.now().toString(36);
+    filas.slice(hi+1).forEach((f,i)=>{
+      const nombre=[g(f,'nombre'),g(f,'ape')].filter(Boolean).join(' ');if(!nombre)return;
+      const clave=norm(nombre+'|'+g(f,'telefono'));let cid=porCli[clave];
+      if(!cid){cid='imp'+sello+'c'+i;porCli[clave]=cid;nc++;
+        items[cid]={k:'cliente',nombre,telefono:g(f,'telefono'),email:g(f,'email'),direccion:g(f,'direccion'),localidad:g(f,'localidad'),provincia:g(f,'provincia')||ME.provincia||'',notas:[g(f,'notas'),'Importado de '+file.name].filter(Boolean).join(' · '),informado:false}}
+      if(g(f,'marca')||g(f,'modelo')||g(f,'serie')){nm++;items['imp'+sello+'m'+i]={k:'maquina',cid,tipo:g(f,'tipo')||'Estufa de pellet (aire)',marca:g(f,'marca'),modelo:g(f,'modelo'),serie:g(f,'serie'),notas:''}}
+    });
+    if(!nc)throw new Error('No he encontrado clientes en el archivo');
+    IMP=items;
+    res.innerHTML='<p>He encontrado <b>'+nc+' clientes</b> y <b>'+nm+' máquinas</b>. Columnas reconocidas: '+Object.entries(C).filter(([,v])=>v>=0).map(([k])=>k).join(', ')+'.</p><p>Ejemplo: '+esc(Object.values(items)[0].nombre)+' · '+esc(Object.values(items)[0].localidad||'')+'</p><button class="btn" data-acc="impOk">Importar a Mi taller</button><div class="err"></div>';
+  }catch(er){res.innerHTML='<p class="err">'+esc(er.message||'No se pudo leer el archivo')+'</p>'}
+}
+async function importarYa(el){
+  if(!IMP)return;el.disabled=true;
+  try{const j=await api('/api/taller',{accion:'importar',items:IMP});IMP=null;tVista='';document.querySelectorAll('#tf button').forEach(x=>x.classList.toggle('on',x.dataset.t===''));await cargarTaller();$('#tInfo').insertAdjacentHTML('afterbegin','<div class="aviso">Importados '+j.importados+' registros.</div>')}
+  catch(er){el.parentElement.querySelector('.err').textContent=er.message;el.disabled=false}
+}
 $('#bTaller').onclick=abrirTaller;
 $('#bTallerVolver').onclick=()=>show('vApp');
 
@@ -633,12 +814,12 @@ function pintarUsers(){
     const h=(u.historial||[]).slice(-3).reverse().map(x=>fmt(x.fecha)+' · '+(x.tipo==='aporte'?'Aporte +'+x.dias+' días':x.tipo==='regalo'?'Regalo 10 días':(x.tipo==='anio'?'1 año':'1 mes')+' · '+eur(x.importe)+' · '+esc(x.forma))+' → hasta '+fmt(x.despues)).join('<br>');
     const wa=(u.tel||'').replace(/\D/g,'').replace(/^(?:0034|34)(?=\d{9}$)/,'');
     return '<div class="u" data-id="'+u.id+'"><div><b>'+esc(u.nombre||u.email)+'</b> · '+esc(u.empresa||'')+' <span class="st '+u.estado+'">'+ESTADO[u.estado]+(u.hasta&&u.estado!=='admin'&&u.estado!=='gratis'?' · hasta '+fmt(u.hasta):'')+'</span></div>'+
-      '<div class="meta">'+esc(u.email)+' · Tel. '+esc(u.tel||'—')+' · '+esc(u.provincia||'—')+'<br>CIF '+esc(u.cif||'—')+' · Registro/RITE '+esc(u.registro||'—')+' · Alta '+fmt(u.creado)+' · Último acceso '+fmt(u.ultimoAcceso)+'</div>'+
+      '<div class="meta">'+esc(u.email)+' · Tel. '+esc(u.tel||'—')+' · '+esc(u.provincia||'—')+'<br>CIF '+esc(u.cif||'—')+' · Registro/RITE '+esc(u.registro||'—')+' · Alta '+fmt(u.creado)+' · Último acceso '+fmt(u.ultimoAcceso)+((u.empleados||[]).length?' · <b>'+u.empleados.length+' empleado'+(u.empleados.length>1?'s':'')+'</b>':'')+'</div>'+
       (h?'<div class="hist">'+h+'</div>':'')+
       (u.admin?'':u.tipo==='particular'?'<div class="acc"><button data-a="password">Nueva contraseña</button>'+(u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+'<button data-a="borrar">Borrar</button></div>':'<div class="acc">'+
         (u.verificado?'':'<button class="p" data-a="verificar">Verificar (empieza la prueba)</button>')+
         '<select data-forma><option>Bizum</option><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option></select>'+
-        '<button class="p" data-a="pago" data-t="mes">+1 mes ('+eur(4.99)+')</button><button class="p" data-a="pago" data-t="anio">+1 año ('+eur(49.9)+')</button>'+
+        '<button class="p" data-a="pago" data-t="mes">+1 mes ('+eur(4.99+(u.empleados||[]).length)+')</button><button class="p" data-a="pago" data-t="anio">+1 año ('+eur(49.9+9.9*(u.empleados||[]).length)+')</button>'+
         '<button data-a="regalo">Regalar 10 días</button>'+((u.historial||[]).length?'<button data-a="deshacer">Deshacer último</button>':'')+
         (u.gratis?'<button data-a="quitarGratis">Quitar acceso gratis</button>':'<button data-a="gratis">Acceso gratis permanente</button>')+
         '<button data-a="password">Nueva contraseña</button>'+
