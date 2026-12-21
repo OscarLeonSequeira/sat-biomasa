@@ -504,6 +504,7 @@ $('#vTaller').addEventListener('click',async e=>{
   const nb=t.closest('[data-nuevo]');if(nb){if(!TW)return;const k=nb.dataset.nuevo;return editar(k,'',k==='visita'?{cid:tCli,fecha:hoy(),hecha:true,mid:(maqsDe(tCli)[0]||[''])[0]}:{cid:tCli})}
   const bb=t.closest('[data-borrar]');if(bb){if(!confirm('¿Borrar este registro'+(TI[bb.dataset.borrar]?.k==='cliente'?' con todas sus máquinas y visitas':'')+'?'))return;
     try{const j=await api('/api/taller',{accion:'borrar',id:bb.dataset.borrar});TI=j.items;if(!TI[tCli])tCli=null;pintarTaller()}catch(er){alert(er.message)}return}
+  const dd=t.closest('[data-dia]');if(dd){tDia=dd.dataset.dia;pintarAgenda();window.scrollTo(0,0);return}
   const pb=t.closest('[data-parte]');if(pb){e.stopPropagation();return abrirParte(pb.dataset.parte)}
   const ac=t.closest('[data-acc]');if(ac)return accionTaller(ac.dataset.acc,ac.dataset.id,ac);
   const ed=t.closest('[data-editar]');if(ed){e.preventDefault();if(!TW)return;const id=ed.dataset.editar;return editar(TI[id].k,id,TI[id])}
@@ -541,7 +542,12 @@ function pintarAgenda(){
       '<div class="meta">'+esc(v.tipo||'')+(mm?' · '+esc(mm):'')+(m.serie?' · S/N '+esc(m.serie):'')+(!emp&&v.asignado?' · '+esc(nomEmp(v.asignado)):'')+'</div>'+
       '<div class="meta">'+esc(dirCli(c))+'</div>'+(v.notas?'<p>'+esc(v.notas)+'</p>':'')+
       '<div class="acc" style="margin-top:6px">'+(tel?'<a href="tel:'+tel+'">Llamar</a>':'')+(dirCli(c)?'<a class="sec" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dirCli(c))+'">Ir</a>':'')+
-      (mm?'<a class="sec" href="#" data-acc="fichas" data-id="'+esc(mm)+'">Fichas '+esc(m.marca||'')+'</a>':'')+'<a class="sec" href="#" data-parte="'+esc(id)+'">'+(v.parte?'Ver parte':'Hacer parte')+'</a></div><div id="parte-'+esc(id)+'"></div></div>'}).join('')||'<p class="meta">No hay visitas este día.</p>';
+      (mm?'<a class="sec" href="#" data-acc="fichas" data-id="'+esc(mm)+'">Fichas '+esc(m.marca||'')+'</a>':'')+'<a class="sec" href="#" data-parte="'+esc(id)+'">'+(v.parte?'Ver parte':'Hacer parte')+'</a></div>'+
+      (!emp&&TW?'<label>Asignar a</label><select data-asig="'+esc(id)+'"><option value="">Yo</option>'+TEQ.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===v.asignado?' selected':'')+'>'+esc(e.nombre)+'</option>').join('')+'</select>'+(TEQ.length?'':'<p class="meta">Aún no tienes empleados: dalos de alta en <b>Equipo</b>.</p>'):'')+
+      '<div id="parte-'+esc(id)+'"></div></div>'}).join('')||'<p class="meta">No hay visitas este día.'+(!emp&&TW?' Para crear una, entra en la ficha del cliente y pulsa "+ Añadir visita".':'')+'</p>';
+  // Otros días: visitas pendientes o próximas, para saltar a ese día
+  const otras=lista('visita').filter(([,v])=>v.fecha&&v.fecha!==tDia&&!v.hecha&&(emp||!tQuien||(tQuien==='yo'?!v.asignado:v.asignado===tQuien))).sort((a,b)=>a[1].fecha.localeCompare(b[1].fecha)).slice(0,30);
+  if(otras.length)$('#tList').insertAdjacentHTML('beforeend','<div class="sub"><h3>'+(emp?'Tus otras visitas pendientes':'Otras visitas pendientes')+' ('+otras.length+')</h3></div>'+otras.map(([id,v])=>{const c=TI[v.cid]||{};return '<div class="tc" data-dia="'+esc(v.fecha)+'"><b>'+fmt(v.fecha)+(v.hora?' '+esc(v.hora):'')+'</b> · '+esc(c.nombre||'')+' · '+esc(c.localidad||'')+'<div class="meta">'+esc(v.tipo||'')+(!emp&&v.asignado?' · '+esc(nomEmp(v.asignado)):'')+'</div></div>'}).join(''));
   const d=$('#tDia');if(d)d.onchange=()=>{tDia=d.value||hoy();pintarAgenda()};
   const q=$('#tQuien');if(q)q.onchange=()=>{tQuien=q.value;pintarAgenda()};
 }
@@ -588,6 +594,9 @@ $('#vTaller').addEventListener('change',async e=>{
   const f=e.target.closest('[data-foto]');if(f&&f.files[0]){const id=f.dataset.foto;f.disabled=true;
     try{const j=await api('/api/taller',{accion:'foto',id,data:await fotoJPG(f.files[0])});TI[id].parte=Object.assign(TI[id].parte||{},{fotos:j.fotos});$('#parte-'+id).innerHTML='';abrirParte(id)}
     catch(er){alert(er.message);f.disabled=false}}
+  const as=e.target.closest('[data-asig]');if(as){const id=as.dataset.asig;as.disabled=true;
+    try{const j=await api('/api/taller',{accion:'guardar',id,item:{...TI[id],asignado:as.value}});TI=j.items;as.disabled=false;as.insertAdjacentHTML('afterend','<span class="meta" style="color:#15803d"> Asignada ✓</span>')}
+    catch(er){alert(er.message);as.disabled=false}}
   const im=e.target.closest('#impFile');if(im&&im.files[0])leerImport(im.files[0]);
 });
 async function accionTaller(acc,id,el){
