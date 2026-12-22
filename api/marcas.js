@@ -1,7 +1,7 @@
 // Marcas: fabricantes y distribuidores de estufas, calderas, pellet, leña y astilla. Cualquiera puede inscribir la suya desde /marcas;
 // Óscar la revisa en su panel, la publica y marca hasta cuándo patrocina.
 import crypto from 'node:crypto';
-import { leer, guardar, borrar, listar, usuarioSesion, estado, json, limpio } from './_lib.js';
+import { leer, guardar, borrar, listar, usuarioSesion, json, limpio } from './_lib.js';
 import { avisarAdmin } from './_avisos.js';
 
 const TIPOS = ['estufas', 'calderas', 'pellet', 'lena', 'astilla'];
@@ -13,7 +13,7 @@ const HOY = () => new Date().toISOString().slice(0, 10);
 const patrocina = m => m.estado === 'publicada' && !!m.patrocinaHasta && m.patrocinaHasta >= HOY();
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// Lo que ven los técnicos: nunca el CIF, el email ni la persona de contacto
+// Lo que ve cualquiera: nunca el CIF, el email ni la persona de contacto
 const VISIBLES = ['id', 'marca', 'tipos', 'empresa', 'lugar', 'tel', 'telSat', 'web', 'zona', 'nota', 'madera', 'enplus', 'humedad', 'ceniza', 'pci'];
 const visible = m => ({ ...Object.fromEntries(VISIBLES.map(k => [k, m[k]])), patrocina: patrocina(m) });
 
@@ -64,18 +64,17 @@ export default async function handler(req, res) {
     const b = req.body || {};
     if (req.method === 'POST' && b.accion === 'inscribir') return await inscribir(b, res);
 
+    // La lista publicada la ve cualquiera, también sin cuenta. Publicar solo puede el administrador.
+    if (req.method === 'GET' && !req.query.todos) return json(res, 200, { marcas: await publicadas() });
+
     const u = await usuarioSesion(req);
     if (!u) return json(res, 401, { error: 'Entra con tu cuenta' });
 
     if (req.method === 'GET') {
-      if (req.query.todos) {
-        if (!u.admin) return json(res, 403, { error: 'Solo el administrador' });
-        const marcas = (await todas()).map(m => ({ ...m, patrocina: patrocina(m) }));
-        marcas.sort((a, c) => (a.estado === 'pendiente' ? 0 : 1) - (c.estado === 'pendiente' ? 0 : 1) || c.fecha.localeCompare(a.fecha));
-        return json(res, 200, { marcas });
-      }
-      if (!estado(u).acceso) return json(res, 402, { error: 'Acceso no activo' });
-      return json(res, 200, { marcas: await publicadas() });
+      if (!u.admin) return json(res, 403, { error: 'Solo el administrador' });
+      const marcas = (await todas()).map(m => ({ ...m, patrocina: patrocina(m) }));
+      marcas.sort((a, c) => (a.estado === 'pendiente' ? 0 : 1) - (c.estado === 'pendiente' ? 0 : 1) || c.fecha.localeCompare(a.fecha));
+      return json(res, 200, { marcas });
     }
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
     if (!u.admin) return json(res, 403, { error: 'Solo el administrador' });
