@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#11161d"><title>Inscribe tu marca · SAT BIOMASA</title><link rel="icon" href="/icon.svg">
+<style>
+@font-face{font-family:Archivo;src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--bg:#f2f4f7;--ink:#141a22;--mut:#5b6573;--acc:#c2410c;--acc2:#9a3412;--brasa:#ff8a3d;--suave:#fff1e8;--line:#dfe3e9;--noche:#11161d;--claro:#a9b4c2}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Archivo,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brasa);outline-offset:2px}
+.w{max-width:720px;margin:0 auto;padding:0 16px}
+.top{background:var(--noche);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 30px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-stretch:112%;color:#fff;text-decoration:none}
+.logo img{width:32px;height:32px;border-radius:8px}.logo span{color:var(--brasa)}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.06;font-weight:800;font-stretch:112%;letter-spacing:-.02em;margin:26px 0 10px;text-wrap:balance}
+.top p{color:var(--claro);font-size:17px;margin:0;max-width:56ch}
+h2{font-size:21px;font-weight:800;margin:28px 0 8px}
+ul{padding-left:20px;margin:0}li{margin:6px 0}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px 20px 22px;margin:22px 0 40px}
+fieldset{border:0;padding:0;margin:0}legend{font-size:18px;font-weight:700;padding:0;margin-top:22px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+input:not([type=checkbox]),textarea{width:100%;min-height:48px;padding:11px 13px;font-size:16px;border:1px solid #b9c2ce;border-radius:10px;background:#fff}
+.chk{display:flex;gap:10px;font-size:15px;font-weight:400}.chk input{accent-color:var(--acc);width:20px;height:20px;flex:none;margin:1px 0 0}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:560px){.fila{grid-template-columns:1fr}}
+.meta{font-size:14px;color:var(--mut);margin:4px 0 0}
+.btn{display:block;width:100%;margin-top:18px;min-height:50px;padding:12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--acc2)}.btn:disabled{opacity:.55}
+.err{color:#b42318;min-height:20px;margin-top:8px;font-size:15px}
+a{color:var(--acc)}.logo:hover{color:#fff}.hidden{display:none!important}.trampa{position:absolute;left:-9999px}
+</style></head>
+<body>
+<div class="top"><div class="w"><a class="logo" href="/"><img src="/icon.svg" alt=""><b>SAT <span>BIOMASA</span></b></a>
+<h1>Tu marca, delante de quien la repara</h1>
+<p>SAT BIOMASA es la base técnica de los servicios técnicos de estufas y calderas de biomasa. Si fabricas o distribuyes estufas, calderas o pellet, inscribe tu marca.</p></div></div>
+<main class="w">
+<h2>Qué ven los técnicos de tu marca</h2>
+<ul><li>Quién la fabrica, la web y el teléfono de tu servicio técnico.</li><li>Si es de estufas o calderas, tu ficha junto a sus alarmas, recetas y manuales.</li><li>Si es de pellet, la zona de venta, el certificado ENplus y los datos que declares.</li></ul>
+<h2>Si además quieres patrocinar</h2>
+<p style="margin:0">Tu marca sale en primer lugar en el apartado Marcas, señalada como publicidad. El patrocinio no cambia las fichas técnicas ni el orden del buscador.</p>
+<p style="margin:10px 0 0"><b>Precio: a consultar.</b> Márcalo en el formulario y te llamamos, o <a href="https://wa.me/34626323901?text=Hola%2C%20quiero%20informaci%C3%B3n%20para%20patrocinar%20en%20SAT%20BIOMASA." target="_blank" rel="noopener">pregúntanos por WhatsApp</a>.</p>
+
+<form class="box" id="f" novalidate>
+  <fieldset><legend>Tu marca</legend><p class="meta">Estos datos los verán los técnicos cuando revisemos la inscripción.</p>
+    <label id="lt">Qué fabricas o distribuyes</label>
+    <div role="group" aria-labelledby="lt"><label class="chk"><input type="checkbox" name="tipos" value="estufas"> Estufas</label><label class="chk"><input type="checkbox" name="tipos" value="calderas"> Calderas</label><label class="chk"><input type="checkbox" name="tipos" value="pellet"> Pellet</label></div>
+    <div class="fila"><div><label for="marca">Marca</label><input id="marca" name="marca" maxlength="60"></div>
+    <div><label for="empresa">Empresa</label><input id="empresa" name="empresa" maxlength="100" autocomplete="organization"></div>
+    <div><label for="lugar">Localidad y país</label><input id="lugar" name="lugar" maxlength="80"></div>
+    <div><label for="web">Web</label><input id="web" name="web" maxlength="200" inputmode="url"></div>
+    <div><label for="tel">Teléfono comercial</label><input id="tel" name="tel" type="tel" maxlength="30"></div>
+    <div><label for="telSat">Teléfono del servicio técnico</label><input id="telSat" name="telSat" type="tel" maxlength="30"></div></div>
+    <label for="zona">Zona donde se vende</label><input id="zona" name="zona" maxlength="120" placeholder="Ej.: Extremadura y Andalucía">
+    <label for="nota">Descripción breve (opcional)</label><textarea id="nota" name="nota" rows="3" maxlength="400"></textarea>
+  </fieldset>
+  <fieldset id="pellet" class="hidden"><legend>Datos del pellet</legend>
+    <div class="fila"><div><label for="enplus">Certificado ENplus (clase y número)</label><input id="enplus" name="enplus" maxlength="40"></div>
+    <div><label for="humedad">Humedad</label><input id="humedad" name="humedad" maxlength="30"></div>
+    <div><label for="ceniza">Ceniza</label><input id="ceniza" name="ceniza" maxlength="30"></div>
+    <div><label for="pci">Poder calorífico</label><input id="pci" name="pci" maxlength="30"></div></div>
+  </fieldset>
+  <fieldset><legend>Persona de contacto</legend><p class="meta">Solo para hablar contigo. No se publica.</p>
+    <div class="fila"><div><label for="contacto">Nombre y apellidos</label><input id="contacto" name="contacto" maxlength="80" autocomplete="name"></div>
+    <div><label for="telContacto">Teléfono</label><input id="telContacto" name="telContacto" type="tel" maxlength="30" autocomplete="tel"></div>
+    <div><label for="email">Email</label><input id="email" name="email" type="email" maxlength="120" autocomplete="email"></div>
+    <div><label for="cif">CIF / NIF (opcional)</label><input id="cif" name="cif" maxlength="20"></div></div>
+    <div class="trampa" aria-hidden="true"><input name="apellido2" tabindex="-1" autocomplete="off"></div>
+  </fieldset>
+  <label class="chk"><input type="checkbox" name="patrocinio"> <span>Me interesa patrocinar. Contactad conmigo.</span></label>
+  <label class="chk"><input type="checkbox" name="acepto"> <span>Represento a esta marca y acepto las <a href="/privacidad.html" target="_blank">condiciones y la política de privacidad</a>.</span></label>
+  <button class="btn" id="enviar">Inscribir mi marca</button><div class="err" id="e" role="alert"></div>
+</form>
+<div class="box hidden" id="ok" tabindex="-1"><h2>Inscripción recibida</h2><p>La revisamos y la publicamos. Si quieres adelantar la conversación, escríbenos.</p><a class="btn" id="wa" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),f=$('#f');
+f.addEventListener('change',()=>$('#pellet').classList.toggle('hidden',!f.querySelector('[value=pellet]').checked));
+f.addEventListener('submit',async ev=>{
+  ev.preventDefault();$('#e').textContent='';$('#enviar').disabled=true;
+  const d=new FormData(f),o=Object.fromEntries(d);
+  Object.assign(o,{accion:'inscribir',tipos:d.getAll('tipos'),patrocinio:d.has('patrocinio'),acepto:d.has('acepto')});
+  try{
+    const r=await fetch('/api/marcas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'No se pudo enviar. Inténtalo de nuevo.');
+    $('#wa').href='https://wa.me/34626323901?text='+encodeURIComponent('Hola, acabo de inscribir la marca '+o.marca+' en SAT BIOMASA.'+(o.patrocinio?' Me interesa patrocinar.':''));
+    f.classList.add('hidden');$('#ok').classList.remove('hidden');$('#ok').focus();
+  }catch(e){$('#e').textContent=e.message==='Failed to fetch'?'Sin conexión. Inténtalo de nuevo.':e.message}
+  $('#enviar').disabled=false;
+});
+</script>
+</body></html>
