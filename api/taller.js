@@ -5,6 +5,8 @@
 import crypto from 'node:crypto';
 import { get, put } from '@vercel/blob';
 import { usuarioSesion, estado, json, limpio, leer, guardar, borrar, idDe, rutaUser, hashPass } from './_lib.js';
+import { cifrar, descifrar } from './_cifrado.js';
+import { todas, una, quitar } from './_solicitudes.js';
 
 const CAMPOS = {
   cliente: ['nombre', 'telefono', 'email', 'direccion', 'localidad', 'provincia', 'notas', 'informado', 'informadoFecha'],
@@ -15,7 +17,6 @@ const MAX_ITEMS = 5000;
 const MAX_EMPLEADOS = 20;
 const MAX_FOTOS = 4;
 
-const clave = uid => crypto.createHmac('sha256', process.env.SESSION_SECRET).update('taller:' + uid).digest();
 const ruta = uid => `taller/${uid}.bin`;
 
 async function cargar(uid) {
@@ -23,17 +24,6 @@ async function cargar(uid) {
   if (!r || !r.stream) return {};
   const buf = Buffer.from(await new Response(r.stream).arrayBuffer());
   return JSON.parse(descifrar(uid, buf).toString('utf8')).items || {};
-}
-function cifrar(uid, buf) {
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', clave(uid), iv);
-  const enc = Buffer.concat([c.update(buf), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), enc]);
-}
-function descifrar(uid, buf) {
-  const d = crypto.createDecipheriv('aes-256-gcm', clave(uid), buf.subarray(0, 12));
-  d.setAuthTag(buf.subarray(12, 28));
-  return Buffer.concat([d.update(buf.subarray(28)), d.final()]);
 }
 async function guardarTodo(uid, items) {
   await put(ruta(uid), cifrar(uid, Buffer.from(JSON.stringify({ items }), 'utf8')), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream' });
@@ -147,7 +137,7 @@ export default async function handler(req, res) {
       }
       const equipo = [];
       for (const eid of u.empleados || []) { const e = await leer(rutaUser(eid)); if (e) equipo.push({ id: e.id, nombre: e.nombre, email: e.email }); }
-      return json(res, 200, { items, escribir: estado(u).acceso, equipo });
+      return json(res, 200, { items, escribir: estado(u).acceso, equipo, solicitudes: await todas(u.id), cita: u.cita || '' });
     }
 
     if (req.method !== 'POST') return json(res, 405, { error: 'Método no permitido' });
@@ -186,6 +176,39 @@ export default async function handler(req, res) {
       await guardarTodo(u.id, items);
       return json(res, 200, { ok: true });
     }
+    // ---- Enlace público de citas y peticiones que llegan por él ----
+    if (b.accion === 'enlace') { // con nuevo:true el enlace anterior deja de funcionar
+      if (!u.cita || b.nuevo) {
+        const viejo = u.cita;
+        u.cita = crypto.randomBytes(8).toString('base64url');
+        await guardar(`citas/${u.cita}.json`, { uid: u.id });
+        await guardar(rutaUser(u.id), u);
+        if (viejo) await borrar(`citas/${viejo}.json`);
+      }
+      return json(res, 200, { cita: u.cita });
+    }
+    if (b.accion === 'solicitudNo') { await quitar(u.id, limpio(b.id, 60)); return json(res, 200, { ok: true }); }
+    if (b.accion === 'solicitudOk') {
+      const sid = limpio(b.id, 60), s = await una(u.id, sid);
+      if (!s) return json(res, 404, { error: 'Esa petición ya no está' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(b.fecha)) return json(res, 400, { error: 'Elige el día de la visita' });
+      if (Object.keys(items).length + 3 > MAX_ITEMS) return json(res, 400, { error: 'Has llegado al máximo de registros' });
+      const nuevo = o => { const id = crypto.randomBytes(9).toString('base64url'); items[id] = { ...limpiar(o.k, o), creado: Date.now(), editado: Date.now() }; return id; };
+      const t9 = v => String(v || '').replace(/\D/g, '').slice(-9), igual = (a, z) => String(a || '').trim().toLowerCase() === String(z || '').trim().toLowerCase();
+      // Si el teléfono ya es de un cliente se usa su ficha, sin cambiarle nada
+      let cid = Object.keys(items).find(x => items[x].k === 'cliente' && t9(items[x].telefono) === t9(s.telefono));
+      const era = !!cid;
+      if (!cid) cid = nuevo({ k: 'cliente', ...s, notas: '', informado: true, informadoFecha: new Date(s.creado).toISOString().slice(0, 10) });
+      const suyas = Object.keys(items).filter(x => items[x].k === 'maquina' && items[x].cid === cid);
+      let mid = s.marca ? suyas.find(x => igual(items[x].marca, s.marca) && (!s.modelo || igual(items[x].modelo, s.modelo))) : (suyas.length === 1 ? suyas[0] : '');
+      if (!mid && s.marca) mid = nuevo({ k: 'maquina', cid, marca: s.marca, modelo: s.modelo });
+      const dir = [s.direccion, s.localidad, s.provincia].filter(Boolean).join(', ');
+      const notas = [s.notas, era ? `Pedida por el enlace: ${s.nombre}, ${dir}` : 'Pedida por el enlace'].filter(Boolean).join('\n');
+      const vid = nuevo({ k: 'visita', cid, mid: mid || '', fecha: b.fecha, hora: /^\d{2}:\d{2}$/.test(b.hora) ? b.hora : '', tipo: s.motivo, notas, asignado: (u.empleados || []).includes(b.asignado) ? b.asignado : '' });
+      await guardarTodo(u.id, items);
+      await quitar(u.id, sid);
+      return json(res, 200, { items, visita: vid });
+    }
     if (b.accion === 'foto') return subirFoto(res, u.id, items, limpio(b.id, 40), b.data);
     if (b.accion === 'parte') {
       const v = items[limpio(b.id, 40)];
@@ -207,12 +230,13 @@ export default async function handler(req, res) {
       const o = limpiar(it.k, it);
       if (it.k === 'cliente' && !o.nombre) return json(res, 400, { error: 'Pon al menos el nombre' });
       if (it.k !== 'cliente' && items[o.cid]?.k !== 'cliente') return json(res, 400, { error: 'Cliente no encontrado' });
-      o.creado = items[id]?.creado || Date.now(); o.editado = Date.now();
+      const antes = items[id];
+      o.creado = antes?.creado || Date.now(); o.editado = Date.now();
       items[id] = o;
       if (o.k === 'visita') {
         if (o.asignado && !(u.empleados || []).includes(o.asignado)) o.asignado = '';
-        if (o.parte) o.parte.fotos = items[id]?.parte?.fotos || []; // las fotos solo se añaden con accion 'foto'
-        else if (items[id]?.parte) o.parte = items[id].parte;
+        if (o.parte) o.parte.fotos = antes?.parte?.fotos || []; // las fotos solo se añaden con accion 'foto'
+        else if (antes?.parte) o.parte = antes.parte;
         proxima(items, o);
       }
       await guardarTodo(u.id, items);

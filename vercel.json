@@ -2,6 +2,9 @@
   "regions": [
     "cdg1"
   ],
+  "rewrites": [
+    { "source": "/cita/:t", "destination": "/cita.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
