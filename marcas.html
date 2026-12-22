@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#11161d"><title>Inscribe tu marca · SAT BIOMASA</title><link rel="icon" href="/icon.svg">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#11161d"><title>Marcas · SAT BIOMASA</title><link rel="icon" href="/icon.svg">
 <style>
 @font-face{font-family:Archivo;src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{--bg:#f2f4f7;--ink:#141a22;--mut:#5b6573;--acc:#c2410c;--acc2:#9a3412;--brasa:#ff8a3d;--suave:#fff1e8;--line:#dfe3e9;--noche:#11161d;--claro:#a9b4c2}
@@ -26,21 +26,33 @@ input:not([type=checkbox]),textarea{width:100%;min-height:48px;padding:11px 13px
 .btn{display:block;width:100%;margin-top:18px;min-height:50px;padding:12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
 .btn:hover{background:var(--acc2)}.btn:disabled{opacity:.55}
 .err{color:#b42318;min-height:20px;margin-top:8px;font-size:15px}
+.tabs{display:flex;gap:7px;margin:18px -16px 0;padding:2px 16px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid #2b3542;background:#1b222c;color:#dce2ea;border-radius:999px;height:38px;padding:0 14px;font-size:14px;font-weight:600;cursor:pointer}
+.tabs [aria-pressed=true]{background:var(--brasa);color:#22120a;border-color:var(--brasa)}
+.m{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 16px;margin-top:10px}.m h3{margin:0 0 3px;font-size:19px}
+.m.publi{border-color:var(--brasa);background:var(--suave)}.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;background:var(--acc);color:#fff;font-weight:700;margin-bottom:4px}
+.m dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0 0;font-size:15px}.m dt{color:var(--mut)}.m dd{margin:0;overflow-wrap:anywhere}
+.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ac a{padding:9px 15px;border-radius:10px;border:1px solid #c5ccd6;background:#fff;color:var(--ink);text-decoration:none;font-weight:650;font-size:15px}
+.gran{font-size:27px;line-height:1.15;font-stretch:108%;margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}
 a{color:var(--acc)}.logo:hover{color:#fff}.hidden{display:none!important}.trampa{position:absolute;left:-9999px}
 </style></head>
 <body>
 <div class="top"><div class="w"><a class="logo" href="/"><img src="/icon.svg" alt=""><b>SAT <span>BIOMASA</span></b></a>
-<h1>Tu marca, delante de quien la repara</h1>
-<p>SAT BIOMASA es la base técnica de los servicios técnicos de estufas y calderas de biomasa. Si fabricas o distribuyes estufas, calderas, pellet, leña o astilla, inscribe tu marca.</p></div></div>
+<h1>Marcas de estufas, calderas y combustible</h1>
+<p>Fabricantes y distribuidores de estufas, calderas, pellet, leña y astilla, y cómo contactar con ellos.</p>
+<div class="tabs" id="tabs"><button data-t="estufas" aria-pressed="true">Estufas y calderas</button><button data-t="pellet" aria-pressed="false">Pellet</button><button data-t="lena" aria-pressed="false">Leña</button><button data-t="astilla" aria-pressed="false">Astilla</button></div></div></div>
 <main class="w">
-<h2>Qué ven los técnicos de tu marca</h2>
-<ul><li>Quién la fabrica, la web y el teléfono de tu servicio técnico.</li><li>Si es de estufas o calderas, tu ficha junto a sus alarmas, recetas y manuales.</li><li>Si es de pellet, leña o astilla, la zona de venta, el certificado y los datos que declares.</li></ul>
+<div id="lista" aria-live="polite"><p class="meta" style="margin-top:20px">Cargando…</p></div>
+<h2 class="gran" id="inscribir">¿Fabricas o distribuyes? Pide aparecer aquí</h2>
+<p style="margin:0">Rellena la solicitud. La revisamos una a una y <b>tu marca no aparece hasta que la aprobamos</b>.</p>
+<h2>Qué se verá de tu marca</h2>
+<ul><li>Quién la fabrica, la web y el teléfono de tu servicio técnico.</li><li>Si es de estufas o calderas, los técnicos ven además tu ficha junto a sus alarmas, recetas y manuales.</li><li>Si es de pellet, leña o astilla, la zona de venta, el certificado y los datos que declares.</li></ul>
 <h2>Si además quieres patrocinar</h2>
 <p style="margin:0">Tu marca sale en primer lugar en el apartado Marcas, señalada como publicidad. El patrocinio no cambia las fichas técnicas ni el orden del buscador.</p>
 <p style="margin:10px 0 0"><b>Precio: a consultar.</b> Márcalo en el formulario y te llamamos, o <a href="https://wa.me/34626323901?text=Hola%2C%20quiero%20informaci%C3%B3n%20para%20patrocinar%20en%20SAT%20BIOMASA." target="_blank" rel="noopener">pregúntanos por WhatsApp</a>.</p>
 
 <form class="box" id="f" novalidate>
-  <fieldset><legend>Tu marca</legend><p class="meta">Estos datos los verán los técnicos cuando revisemos la inscripción.</p>
+  <fieldset><legend>Tu marca</legend><p class="meta">Si aprobamos la solicitud, estos datos serán públicos.</p>
     <label id="lt">Qué fabricas o distribuyes</label>
     <div role="group" aria-labelledby="lt"><label class="chk"><input type="checkbox" name="tipos" value="estufas"> Estufas</label><label class="chk"><input type="checkbox" name="tipos" value="calderas"> Calderas</label><label class="chk"><input type="checkbox" name="tipos" value="pellet"> Pellet</label><label class="chk"><input type="checkbox" name="tipos" value="lena"> Leña</label><label class="chk"><input type="checkbox" name="tipos" value="astilla"> Astilla</label></div>
     <div class="fila"><div><label for="marca">Marca</label><input id="marca" name="marca" maxlength="60"></div>
@@ -68,12 +80,30 @@ a{color:var(--acc)}.logo:hover{color:#fff}.hidden{display:none!important}.trampa
   </fieldset>
   <label class="chk"><input type="checkbox" name="patrocinio"> <span>Me interesa patrocinar. Contactad conmigo.</span></label>
   <label class="chk"><input type="checkbox" name="acepto"> <span>Represento a esta marca y acepto las <a href="/privacidad.html" target="_blank">condiciones y la política de privacidad</a>.</span></label>
-  <button class="btn" id="enviar">Inscribir mi marca</button><div class="err" id="e" role="alert"></div>
+  <button class="btn" id="enviar">Enviar solicitud</button><div class="err" id="e" role="alert"></div>
 </form>
-<div class="box hidden" id="ok" tabindex="-1"><h2>Inscripción recibida</h2><p>La revisamos y la publicamos. Si quieres adelantar la conversación, escríbenos.</p><a class="btn" id="wa" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>
+<div class="box hidden" id="ok" tabindex="-1"><h2>Solicitud recibida</h2><p>Está pendiente de aprobación. Tu marca aparecerá cuando la revisemos. Si quieres adelantar la conversación, escríbenos.</p><a class="btn" id="wa" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>
 </main>
 <script>
 const $=s=>document.querySelector(s),f=$('#f');
+// Lista pública de marcas aprobadas
+const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tel=s=>{const n=(s||'').replace(/[^\d+]/g,'').replace(/^00/,'+');return n?(n[0]==='+'?n:'+34'+n):''};
+const NOM={estufas:'estufas o calderas',pellet:'pellet',lena:'leña',astilla:'astilla'};
+let M=null,t='estufas';
+function ficha(m){
+  const d=[['Empresa',m.empresa],['Sede',m.lugar],['Se vende en',m.zona],['Madera',m.madera],['Certificado declarado',m.enplus],['Humedad',m.humedad],['Ceniza',m.ceniza],['Poder calorífico',m.pci]].filter(x=>x[1]);
+  const ac=(m.telSat?'<a href="tel:'+tel(m.telSat)+'">Servicio técnico '+esc(m.telSat)+'</a>':'')+(m.tel?'<a href="tel:'+tel(m.tel)+'">Llamar '+esc(m.tel)+'</a>':'')+(/^https?:\/\//.test(m.web||'')?'<a href="'+esc(m.web)+'" target="_blank" rel="noopener nofollow'+(m.patrocina?' sponsored':'')+'">Web</a>':'');
+  return '<article class="m'+(m.patrocina?' publi':'')+'">'+(m.patrocina?'<span class="tag">Publicidad</span>':'')+'<h3>'+esc(m.marca)+'</h3>'+(m.nota?'<p class="meta">'+esc(m.nota)+'</p>':'')+(d.length?'<dl>'+d.map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('')+'</dl>':'')+(ac?'<div class="ac">'+ac+'</div>':'')+'<p class="meta" style="margin-top:10px">Datos facilitados por la marca.</p></article>';
+}
+function pintar(){
+  if(!M)return;
+  const l=M.filter(m=>t==='estufas'?m.tipos.some(x=>x==='estufas'||x==='calderas'):m.tipos.includes(t)).sort((a,b)=>b.patrocina-a.patrocina);
+  $('#lista').innerHTML=l.length?l.map(ficha).join(''):'<div class="m"><h3>Todavía no hay marcas de '+NOM[t]+'</h3><p class="meta">Estamos abriendo este apartado.</p></div>';
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;t=b.dataset.t;for(const x of $('#tabs').children)x.setAttribute('aria-pressed',x===b);pintar()});
+fetch('/api/marcas').then(r=>r.ok?r.json():Promise.reject()).then(j=>{M=j.marcas;pintar();if(location.hash==='#inscribir')$('#inscribir').scrollIntoView()}).catch(()=>{$('#lista').innerHTML='<div class="m"><p class="meta">No se pudieron cargar las marcas. Comprueba la conexión y recarga la página.</p></div>'});
+
 f.addEventListener('change',()=>$('#combustible').classList.toggle('hidden',!f.querySelector('[value=pellet]:checked,[value=lena]:checked,[value=astilla]:checked')));
 f.addEventListener('submit',async ev=>{
   ev.preventDefault();$('#e').textContent='';$('#enviar').disabled=true;
@@ -83,7 +113,7 @@ f.addEventListener('submit',async ev=>{
     const r=await fetch('/api/marcas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'No se pudo enviar. Inténtalo de nuevo.');
-    $('#wa').href='https://wa.me/34626323901?text='+encodeURIComponent('Hola, acabo de inscribir la marca '+o.marca+' en SAT BIOMASA.'+(o.patrocinio?' Me interesa patrocinar.':''));
+    $('#wa').href='https://wa.me/34626323901?text='+encodeURIComponent('Hola, he enviado la solicitud para la marca '+o.marca+' en SAT BIOMASA.'+(o.patrocinio?' Me interesa patrocinar.':''));
     f.classList.add('hidden');$('#ok').classList.remove('hidden');$('#ok').focus();
   }catch(e){$('#e').textContent=e.message==='Failed to fetch'?'Sin conexión. Inténtalo de nuevo.':e.message}
   $('#enviar').disabled=false;

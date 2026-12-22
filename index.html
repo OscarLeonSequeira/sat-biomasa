@@ -270,7 +270,7 @@ footer a{color:inherit}
       <div class="err" id="eLogin"></div>
       <p>¿Aún no tienes cuenta? <button class="link" id="aReg">Regístrate como servicio técnico</button><br><small>15 días gratis desde que verificamos tu empresa. Después, 4,99 € al mes (IVA incluido).</small></p>
       <p class="partic"><b>¿Eres particular?</b> Encuentra un servicio técnico de biomasa en tu provincia. <button class="link" id="aPart">Regístrate gratis</button></p>
-      <p class="partic"><b>¿Fabricas o distribuyes estufas, calderas, pellet, leña o astilla?</b> <a class="link" href="/marcas">Inscribe tu marca</a></p>
+      <p class="partic"><b>Marcas de estufas, calderas, pellet, leña y astilla.</b> <a class="link" href="/marcas">Ver marcas</a> · <a class="link" href="/marcas#inscribir">Inscribir la mía</a></p>
       <p><small>¿Has olvidado la contraseña? Escríbenos por WhatsApp al 626 323 901 y te damos una nueva.</small></p>
     </div>
     <div id="fReg" class="hidden"><h2>Crear cuenta</h2>
@@ -329,6 +329,7 @@ footer a{color:inherit}
 <main>
   <div id="redMapa"></div>
   <div id="redList"></div>
+  <p class="meta" style="margin-top:16px">¿Buscas estufa, caldera o combustible? <a class="link" href="/marcas">Ver marcas</a></p>
 </main>
 </section>
 
@@ -623,10 +624,10 @@ function pintarMarcas(){
   if(!FAB)return;
   const l=FAB.filter(m=>mt==='estufas'?esEquipo(m):m.tipos.includes(mt)),pub=l.filter(m=>m.patrocina),resto=l.filter(m=>!m.patrocina);
   $('#mList').innerHTML=(pub.length?'<h2 class="grupo">Patrocinadores</h2>'+pub.map(m=>fichaMarca(m)).join('')+'<h2 class="grupo">Todas</h2>':'')+resto.map(m=>fichaMarca(m)).join('')+
-    (l.length?'':'<div class="tec"><h3>Todavía no hay marcas de '+(mt==='estufas'?'estufas o calderas':TIPO_M[mt].toLowerCase())+'</h3><p class="meta" style="margin:0">¿Fabricas o distribuyes? Inscribe tu marca y la verán los técnicos.</p><div class="acc"><a href="/marcas">Inscribir mi marca</a></div></div>')+
+    (l.length?'':'<div class="tec"><h3>Todavía no hay marcas de '+(mt==='estufas'?'estufas o calderas':TIPO_M[mt].toLowerCase())+'</h3><p class="meta" style="margin:0">¿Fabricas o distribuyes? Envía tu solicitud y la publicamos cuando la aprobemos.</p><div class="acc"><a href="/marcas#inscribir">Solicitar inscripción</a></div></div>')+
     (mt==='pellet'?'<div class="aviso"><b>Antes de fiarte del sello:</b> comprueba que el saco lleva el número de ENplus y búscalo en <a href="https://enplus-pellets.eu/" target="_blank" rel="noopener">enplus-pellets.eu</a>.<br><b>Si deja mucha ceniza o escoria:</b> limpia brasero e intercambiador, revisa juntas y salida de humos, y prueba con otro saco antes de tocar parámetros. <button class="link" data-busca="escoria">Ver fichas sobre escoria</button></div>'
       :mt==='estufas'?'<button class="btn sec" data-todas>Ver marcas con documentación técnica</button>':'')+
-    (l.length?'<p class="meta" style="margin-top:16px">¿Eres fabricante o distribuidor? <a class="link" href="/marcas">Inscribe tu marca</a></p>':'');
+    (l.length?'<p class="meta" style="margin-top:16px">¿Eres fabricante o distribuidor? <a class="link" href="/marcas#inscribir">Inscribe tu marca</a></p>':'');
 }
 $('#bMarcas').onclick=()=>{show('vMarcas');cargarMarcas()};
 $('#mf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mt=b.dataset.t;document.querySelectorAll('#mf button').forEach(x=>x.classList.toggle('on',x===b));pintarMarcas()});
