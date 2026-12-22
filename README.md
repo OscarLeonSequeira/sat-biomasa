@@ -7,6 +7,7 @@ Base técnica para servicios técnicos de biomasa, con registro propio, verifica
 - `api/auth.js`: registro, entrada, salida y cambio de contraseña.
 - `api/docs.js`: entrega la base técnica (`api/_docs.json`) solo a técnicos con prueba o cuota en vigor.
 - `api/admin.js`: panel de Óscar (verificar, +1 mes, +1 año, regalar 10 días, deshacer, nueva contraseña, bloquear, borrar).
+- `marcas.html` (en `/marcas`) y `api/marcas.js`: inscripción pública de marcas de estufas, calderas y pellet, revisión y patrocinio desde el panel. Los datos públicos iniciales están en `api/_marcas.json`.
 - Base de datos: Vercel Blob privado `sat-biomasa-datos` (París), un JSON por usuario en `users/<id>.json`.
 
 ## Reglas de acceso
