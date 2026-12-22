@@ -27,6 +27,8 @@ async function abrir(uid, path) {
 }
 const idOk = id => /^\d+-[0-9a-f]{10}-[0-9a-f]{8}$/.test(id);
 export const una = async (uid, id) => idOk(id) ? abrir(uid, carpeta(uid) + id + '.bin') : null;
+// Guarda en la petición el día y la hora que el técnico le ha propuesto al cliente
+export const cambiar = (uid, id, s) => put(carpeta(uid) + id + '.bin', cifrar(uid, Buffer.from(JSON.stringify(s), 'utf8')), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/octet-stream' });
 export const quitar = async (uid, id) => { if (idOk(id)) await borrar(carpeta(uid) + id + '.bin'); };
 export async function todas(uid) {
   const l = await Promise.all((await listar(carpeta(uid))).map(async p => {

@@ -24,6 +24,7 @@ export default async function handler(req, res) {
       nombre: limpio(b.nombre, 80), telefono: limpio(b.telefono, 20), direccion: limpio(b.direccion), localidad: limpio(b.localidad, 80),
       provincia: PROVINCIAS.includes(b.provincia) ? b.provincia : '', marca: limpio(b.marca, 60), modelo: limpio(b.modelo, 60),
       motivo: MOTIVOS.includes(b.motivo) ? b.motivo : MOTIVOS[0], fecha: /^\d{4}-\d{2}-\d{2}$/.test(b.fecha) ? b.fecha : '',
+      fecha2: /^\d{4}-\d{2}-\d{2}$/.test(b.fecha2) ? b.fecha2 : '',
       franja: ['Mañana', 'Tarde'].includes(b.franja) ? b.franja : '', notas: limpio(b.notas, 600), creado: Date.now(),
     };
     if (!s.nombre || !s.localidad) return json(res, 400, { error: 'Escribe tu nombre y tu localidad' });
