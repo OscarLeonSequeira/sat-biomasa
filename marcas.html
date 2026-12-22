@@ -31,10 +31,10 @@ a{color:var(--acc)}.logo:hover{color:#fff}.hidden{display:none!important}.trampa
 <body>
 <div class="top"><div class="w"><a class="logo" href="/"><img src="/icon.svg" alt=""><b>SAT <span>BIOMASA</span></b></a>
 <h1>Tu marca, delante de quien la repara</h1>
-<p>SAT BIOMASA es la base técnica de los servicios técnicos de estufas y calderas de biomasa. Si fabricas o distribuyes estufas, calderas o pellet, inscribe tu marca.</p></div></div>
+<p>SAT BIOMASA es la base técnica de los servicios técnicos de estufas y calderas de biomasa. Si fabricas o distribuyes estufas, calderas, pellet, leña o astilla, inscribe tu marca.</p></div></div>
 <main class="w">
 <h2>Qué ven los técnicos de tu marca</h2>
-<ul><li>Quién la fabrica, la web y el teléfono de tu servicio técnico.</li><li>Si es de estufas o calderas, tu ficha junto a sus alarmas, recetas y manuales.</li><li>Si es de pellet, la zona de venta, el certificado ENplus y los datos que declares.</li></ul>
+<ul><li>Quién la fabrica, la web y el teléfono de tu servicio técnico.</li><li>Si es de estufas o calderas, tu ficha junto a sus alarmas, recetas y manuales.</li><li>Si es de pellet, leña o astilla, la zona de venta, el certificado y los datos que declares.</li></ul>
 <h2>Si además quieres patrocinar</h2>
 <p style="margin:0">Tu marca sale en primer lugar en el apartado Marcas, señalada como publicidad. El patrocinio no cambia las fichas técnicas ni el orden del buscador.</p>
 <p style="margin:10px 0 0"><b>Precio: a consultar.</b> Márcalo en el formulario y te llamamos, o <a href="https://wa.me/34626323901?text=Hola%2C%20quiero%20informaci%C3%B3n%20para%20patrocinar%20en%20SAT%20BIOMASA." target="_blank" rel="noopener">pregúntanos por WhatsApp</a>.</p>
@@ -42,7 +42,7 @@ a{color:var(--acc)}.logo:hover{color:#fff}.hidden{display:none!important}.trampa
 <form class="box" id="f" novalidate>
   <fieldset><legend>Tu marca</legend><p class="meta">Estos datos los verán los técnicos cuando revisemos la inscripción.</p>
     <label id="lt">Qué fabricas o distribuyes</label>
-    <div role="group" aria-labelledby="lt"><label class="chk"><input type="checkbox" name="tipos" value="estufas"> Estufas</label><label class="chk"><input type="checkbox" name="tipos" value="calderas"> Calderas</label><label class="chk"><input type="checkbox" name="tipos" value="pellet"> Pellet</label></div>
+    <div role="group" aria-labelledby="lt"><label class="chk"><input type="checkbox" name="tipos" value="estufas"> Estufas</label><label class="chk"><input type="checkbox" name="tipos" value="calderas"> Calderas</label><label class="chk"><input type="checkbox" name="tipos" value="pellet"> Pellet</label><label class="chk"><input type="checkbox" name="tipos" value="lena"> Leña</label><label class="chk"><input type="checkbox" name="tipos" value="astilla"> Astilla</label></div>
     <div class="fila"><div><label for="marca">Marca</label><input id="marca" name="marca" maxlength="60"></div>
     <div><label for="empresa">Empresa</label><input id="empresa" name="empresa" maxlength="100" autocomplete="organization"></div>
     <div><label for="lugar">Localidad y país</label><input id="lugar" name="lugar" maxlength="80"></div>
@@ -52,8 +52,9 @@ a{color:var(--acc)}.logo:hover{color:#fff}.hidden{display:none!important}.trampa
     <label for="zona">Zona donde se vende</label><input id="zona" name="zona" maxlength="120" placeholder="Ej.: Extremadura y Andalucía">
     <label for="nota">Descripción breve (opcional)</label><textarea id="nota" name="nota" rows="3" maxlength="400"></textarea>
   </fieldset>
-  <fieldset id="pellet" class="hidden"><legend>Datos del pellet</legend>
-    <div class="fila"><div><label for="enplus">Certificado ENplus (clase y número)</label><input id="enplus" name="enplus" maxlength="40"></div>
+  <fieldset id="combustible" class="hidden"><legend>Datos del combustible</legend>
+    <div class="fila"><div><label for="madera">Tipo de madera</label><input id="madera" name="madera" maxlength="60" placeholder="Ej.: encina, pino"></div>
+    <div><label for="enplus">Certificado (ENplus u otro, y número)</label><input id="enplus" name="enplus" maxlength="40"></div>
     <div><label for="humedad">Humedad</label><input id="humedad" name="humedad" maxlength="30"></div>
     <div><label for="ceniza">Ceniza</label><input id="ceniza" name="ceniza" maxlength="30"></div>
     <div><label for="pci">Poder calorífico</label><input id="pci" name="pci" maxlength="30"></div></div>
@@ -73,7 +74,7 @@ a{color:var(--acc)}.logo:hover{color:#fff}.hidden{display:none!important}.trampa
 </main>
 <script>
 const $=s=>document.querySelector(s),f=$('#f');
-f.addEventListener('change',()=>$('#pellet').classList.toggle('hidden',!f.querySelector('[value=pellet]').checked));
+f.addEventListener('change',()=>$('#combustible').classList.toggle('hidden',!f.querySelector('[value=pellet]:checked,[value=lena]:checked,[value=astilla]:checked')));
 f.addEventListener('submit',async ev=>{
   ev.preventDefault();$('#e').textContent='';$('#enviar').disabled=true;
   const d=new FormData(f),o=Object.fromEntries(d);

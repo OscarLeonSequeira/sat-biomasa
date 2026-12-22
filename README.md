@@ -9,7 +9,7 @@ Base técnica para servicios técnicos de biomasa, con registro propio, verifica
 - `api/admin.js`: panel de Óscar (verificar, +1 mes, +1 año, regalar 10 días, deshacer, nueva contraseña, bloquear, borrar).
 - `api/cita.js` y `cita.html`: enlace público de cada técnico (`/cita/<token>`) para pedir cita sin cuenta. La petición espera en Mi taller > Peticiones: el técnico propone día y hora viendo qué visitas tiene cerca, y solo pasa a la agenda cuando confirma que el cliente está de acuerdo.
 - `api/_avisos.js` y `api/avisos.js`: avisos en móvil y ordenador (Web Push). `avisarAdmin({titulo,texto,url})` avisa a Óscar. Las claves salen de `SESSION_SECRET`: si se cambia, hay que volver a activar los avisos.
-- `marcas.html` (en `/marcas`) y `api/marcas.js`: inscripción pública de marcas de estufas, calderas y pellet, revisión y patrocinio desde el panel. Los datos públicos iniciales están en `api/_marcas.json`.
+- `marcas.html` (en `/marcas`) y `api/marcas.js`: inscripción pública de marcas de estufas, calderas, pellet, leña y astilla, revisión y patrocinio desde el panel. Solo salen las marcas inscritas y publicadas.
 - Base de datos: Vercel Blob privado `sat-biomasa-datos` (París), un JSON por usuario en `users/<id>.json`.
 
 ## Reglas de acceso
