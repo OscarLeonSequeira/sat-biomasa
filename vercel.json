@@ -45,5 +45,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/marcas",
+      "destination": "/marcas.html"
+    }
   ]
 }

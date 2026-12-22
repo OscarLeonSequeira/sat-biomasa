@@ -40,6 +40,7 @@ button:disabled{opacity:.55;cursor:default}
 .marca span{color:var(--brasa)}
 .util{display:flex;gap:4px}
 .util button{display:flex;align-items:center;gap:7px;border:0;background:none;color:var(--claro);border-radius:var(--r2);height:42px;padding:0 10px;font-size:14px;font-weight:600}
+.util .avisa{position:relative;color:var(--brasa)}.util .avisa::after{content:'';position:absolute;top:8px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--brasa)}
 .util button:hover{background:var(--noche2);color:#fff}
 #nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:0 4px env(safe-area-inset-bottom);z-index:20}
 #nav button{flex:1;min-width:0;height:63px;border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;white-space:nowrap}
@@ -143,6 +144,11 @@ a.src .i{width:18px;height:18px}
 .pin.cero{background:#8b96a5;width:12px;height:12px;font-size:0}
 .tec{padding:15px 16px}.tec h3{margin:0 0 3px;font-size:19px;font-weight:700}
 .tec .acc{margin-top:12px}
+.tec .meta a,.aviso a{color:var(--acc)}
+.publi{border-color:var(--brasa);background:var(--suave)}
+.dat{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0 0;font-size:15px}.dat dt{color:var(--mut)}.dat dd{margin:0;overflow-wrap:anywhere}
+.tec .acc button{padding:9px 15px;border-radius:var(--r2);background:#fff;border:1px solid #c5ccd6;font-weight:650;font-size:15px}.tec .acc button:hover{background:var(--bg)}
+.u .acc input[type=date]{width:auto;min-height:38px;padding:0 10px;font-size:14px}
 .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 18px}
 .res div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px}
 .res b{display:block;font-size:28px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
@@ -225,11 +231,12 @@ footer a{color:inherit}
  .entrada .box{justify-self:end;padding:30px}
  .display{display:block}
 }
+@media (min-width:900px) and (max-width:1100px){#nav button{padding:0 9px}.util button{padding:0 7px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-taller" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4L15 12l-3-3z"/></symbol><symbol id="i-red" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol><symbol id="i-aportar" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol><symbol id="i-ficha" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.6-1.5 5.4-1.5 6 0M15 10h3M15 14h3"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol><symbol id="i-salir" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol><symbol id="i-alarma" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4zM12 10v4M12 17v.01"/></symbol><symbol id="i-receta" viewBox="0 0 24 24"><path d="M5 4v7M5 15v5M12 4v3M12 11v9M19 4v9M19 17v3M3 13h4M10 9h4M17 15h4"/></symbol><symbol id="i-manual" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></symbol><symbol id="i-sat" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.3 7.5 8 9 4.7-1.5 8-4.5 8-9V6zM8.5 12l2.5 2.5 4.5-5"/></symbol><symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-fuera" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-taller" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4L15 12l-3-3z"/></symbol><symbol id="i-red" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol><symbol id="i-aportar" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol><symbol id="i-ficha" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.6-1.5 5.4-1.5 6 0M15 10h3M15 14h3"/></symbol><symbol id="i-marcas" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></symbol><symbol id="i-salir" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol><symbol id="i-alarma" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4zM12 10v4M12 17v.01"/></symbol><symbol id="i-receta" viewBox="0 0 24 24"><path d="M5 4v7M5 15v5M12 4v3M12 11v9M19 4v9M19 17v3M3 13h4M10 9h4M17 15h4"/></symbol><symbol id="i-manual" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></symbol><symbol id="i-sat" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.3 7.5 8 9 4.7-1.5 8-4.5 8-9V6zM8.5 12l2.5 2.5 4.5-5"/></symbol><symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-fuera" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/></symbol></svg>
 <div id="instalar" class="hidden"><b id="instTxt">Instala SAT BIOMASA en tu móvil y consúltala en cualquier sitio, también sin cobertura.</b><button id="bInstalar">Instalar</button><button class="x" id="bInstX" aria-label="Cerrar">×</button></div>
 
 <div id="barra" class="hidden"><div class="w">
@@ -237,6 +244,7 @@ footer a{color:inherit}
   <nav id="nav" aria-label="Menú principal">
     <button id="bBuscar" data-v="vApp"><svg class="i" aria-hidden="true"><use href="#i-buscar"/></svg>Buscar</button>
     <button id="bTaller" data-v="vTaller"><svg class="i" aria-hidden="true"><use href="#i-taller"/></svg><span>Mi taller</span></button>
+    <button id="bMarcas" data-v="vMarcas"><svg class="i" aria-hidden="true"><use href="#i-marcas"/></svg>Marcas</button>
     <button id="bRed" data-v="vRed"><svg class="i" aria-hidden="true"><use href="#i-red"/></svg>Red SAT</button>
     <button id="bAporte" data-v="vAporte"><svg class="i" aria-hidden="true"><use href="#i-aportar"/></svg>Aportar</button>
     <button id="bFicha" data-v="vFicha"><svg class="i" aria-hidden="true"><use href="#i-ficha"/></svg>Mi ficha</button>
@@ -262,6 +270,7 @@ footer a{color:inherit}
       <div class="err" id="eLogin"></div>
       <p>¿Aún no tienes cuenta? <button class="link" id="aReg">Regístrate como servicio técnico</button><br><small>15 días gratis desde que verificamos tu empresa. Después, 4,99 € al mes (IVA incluido).</small></p>
       <p class="partic"><b>¿Eres particular?</b> Encuentra un servicio técnico de biomasa en tu provincia. <button class="link" id="aPart">Regístrate gratis</button></p>
+      <p class="partic"><b>¿Fabricas o distribuyes estufas, calderas o pellet?</b> <a class="link" href="/marcas">Inscribe tu marca</a></p>
       <p><small>¿Has olvidado la contraseña? Escríbenos por WhatsApp al 626 323 901 y te damos una nueva.</small></p>
     </div>
     <div id="fReg" class="hidden"><h2>Crear cuenta</h2>
@@ -321,6 +330,12 @@ footer a{color:inherit}
   <div id="redMapa"></div>
   <div id="redList"></div>
 </main>
+</section>
+
+<section id="vMarcas" class="hidden">
+<div class="cab"><div class="w"><h1>Marcas</h1><p>Quién fabrica cada estufa, caldera o pellet y cómo contactar.</p></div></div>
+<header><div class="w"><div class="filters" id="mf"><button data-t="estufas" class="on">Estufas y calderas</button><button data-t="pellet">Pellet</button></div></div></header>
+<main><div id="mList">Cargando…</div></main>
 </section>
 
 <section id="vTaller" class="hidden">
@@ -396,6 +411,7 @@ footer a{color:inherit}
 <main>
   <div id="avisosAdmin"></div>
   <div class="res" id="resumen"></div>
+  <div id="marcasAdmin"></div>
   <div id="aportesAdmin"></div>
   <div id="usuarios">Cargando…</div>
 </main>
@@ -408,7 +424,7 @@ const TEL='626 323 901';
 const $=s=>document.querySelector(s);
 const PROV=['A Coruña','Álava','Albacete','Alicante','Almería','Asturias','Ávila','Badajoz','Baleares','Barcelona','Burgos','Cáceres','Cádiz','Cantabria','Castellón','Ceuta','Ciudad Real','Córdoba','Cuenca','Girona','Granada','Guadalajara','Gipuzkoa','Huelva','Huesca','Jaén','La Rioja','Las Palmas','León','Lleida','Lugo','Madrid','Málaga','Melilla','Murcia','Navarra','Ourense','Palencia','Pontevedra','Salamanca','Santa Cruz de Tenerife','Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora','Zaragoza'];
 let ME=null;
-const show=id=>{for(const s of ['vAuth','vEspera','vApp','vAdmin','vRed','vFicha','vAporte','vTaller'])$('#'+s).classList.toggle('hidden',s!==id);
+const show=id=>{for(const s of ['vAuth','vEspera','vApp','vAdmin','vRed','vFicha','vAporte','vTaller','vMarcas'])$('#'+s).classList.toggle('hidden',s!==id);
   const dentro=!!ME&&id!=='vAuth'&&id!=='vEspera',menu=dentro&&ME.estado!=='particular'&&!!ME.acceso;
   $('#barra').classList.toggle('hidden',!dentro);$('#nav').classList.toggle('hidden',!menu);document.body.classList.toggle('connav',menu);document.body.classList.toggle('fuera',!dentro);
   document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===id;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
@@ -488,6 +504,7 @@ function route(){
   const vp=$('#verPago');if(vp)vp.onclick=()=>$('#pagoTxt').classList.toggle('hidden');
   show('vApp');
   if(!DATA.length)cargarDocs();
+  cargarMarcas();if(ME.admin)cargarMarcasAdmin();
   abrirHash();
 }
 
@@ -544,7 +561,7 @@ function buscar(){
   $('#info').textContent=res.length+' resultados'+(marca?'':' de '+DATA.length+' documentos');
   const raw=$('#q').value.trim().split(/\s+/).filter(Boolean);
   let pre='';
-  if(marca)pre='<div class="miga"><button class="link" data-m="">← Todas las marcas</button><b>'+esc(nomMarca(marca))+'</b></div>';
+  if(marca)pre='<div class="miga"><button class="link" data-m="">← Todas las marcas</button><b>'+esc(nomMarca(marca))+'</b></div>'+(terms.length?'':cabMarca(marca));
   else{const mq=Object.keys(MARCAS).filter(k=>terms.some(t=>t.length>2&&norm(nomMarca(k)).includes(t))).slice(0,8);
     if(mq.length)pre='<div class="miga">Ver marca: '+mq.map(k=>'<button class="link" data-m="'+esc(k)+'">'+esc(nomMarca(k))+' ('+MARCAS[k]+')</button>').join(' ')+'</div>';}
   if(marca&&!terms.length)res=res.slice().sort((a,b)=>a._mod.localeCompare(b._mod)||(b.propia?1:0)-(a.propia?1:0));
@@ -574,6 +591,66 @@ function cargarDocs(){
     else $('#info').textContent='No se pudieron cargar los datos. Comprueba la conexión.';
   });
 }
+
+// ---------- Marcas ----------
+let FAB=null,mt='estufas';
+const slugM=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const tel34=s=>{const n=(s||'').replace(/[^\d+]/g,'').replace(/^00/,'+');return n?(n[0]==='+'?n:'+34'+n):''};
+const esWeb=w=>/^https?:\/\//.test(w||'');
+async function cargarMarcas(){
+  const antes=JSON.stringify(FAB);try{FAB=(await api('/api/marcas')).marcas}catch(e){if(!FAB){$('#mList').innerHTML='<p class="err">'+esc(e.message)+'</p>'}return}
+  if(JSON.stringify(FAB)===antes)return;
+  pintarMarcas();if(marca)buscar();
+}
+function fichaMarca(m,enPagina){
+  const k=ALIAS[slugM(m.marca)]||slugM(m.marca),n=MARCAS[k]||0;
+  const dat=[['Empresa',m.empresa],['Sede',m.lugar],['Placa',m.placa],['Se vende en',m.zona],['ENplus declarado',m.enplus],['Humedad',m.humedad],['Ceniza',m.ceniza],['Poder calorífico',m.pci]].filter(x=>x[1]);
+  const llama=(t,x)=>x?'<a class="sec" href="tel:'+tel34(x)+'">'+t+' '+esc(x)+'</a>':'';
+  return '<div class="tec'+(m.patrocina?' publi':'')+'">'+(m.patrocina?'<span class="tag">Publicidad</span>':'')+(enPagina?'':'<h3>'+esc(m.marca)+'</h3>')+(m.nota?'<p class="meta">'+esc(m.nota)+'</p>':'')+
+    (dat.length?'<dl class="dat">'+dat.map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('')+'</dl>':'')+
+    '<div class="acc">'+(!enPagina&&n?'<a href="#" data-vermarca="'+esc(k)+'">Ver '+n+' documento'+(n===1?'':'s')+'</a>':'')+llama('Servicio técnico',m.telSat)+llama('Llamar',m.tel)+
+    (esWeb(m.web)?'<a class="sec" href="'+esc(m.web)+'" target="_blank" rel="noopener nofollow'+(m.patrocina?' sponsored':'')+'">Web</a>':'')+
+    (m.busca?'<button data-busca="'+esc(m.busca)+'">Fichas de su placa</button>':'')+'</div>'+
+    '<p class="meta" style="margin:10px 0 0">'+(m.inscrita?'Datos facilitados por la marca.':'Datos públicos revisados el '+fmt(m.revisado)+(esWeb(m.fuente)?' (<a href="'+esc(m.fuente)+'" target="_blank" rel="noopener">fuente</a>)':'')+'. La marca no está inscrita.')+'</p></div>';
+}
+function cabMarca(k){
+  if(k==='genericas')return '';
+  const m=(FAB||[]).find(x=>(ALIAS[slugM(x.marca)]||slugM(x.marca))===k&&x.tipos.some(t=>t!=='pellet'));
+  return (m?fichaMarca(m,true):'')+'<div class="aviso">¿Tienes un manual o una receta de '+esc(nomMarca(k))+' que falte? '+(ME.tipo==='empleado'?'Pásaselo a tu empresa para que lo aporte.':'<button class="link" data-aportar="'+esc(nomMarca(k))+'">Apórtalo y gana días gratis</button>')+' · <a class="link" href="https://nuevasenergias.es/busqueda?controller=search&s='+encodeURIComponent(nomMarca(k))+'&utm_source=satbiomasa" target="_blank" rel="noopener">Buscar recambios</a></div>';
+}
+function pintarMarcas(){
+  if(!FAB)return;
+  const l=FAB.filter(m=>mt==='pellet'?m.tipos.includes('pellet'):m.tipos.some(t=>t!=='pellet')),pub=l.filter(m=>m.patrocina),resto=l.filter(m=>!m.patrocina);
+  $('#mList').innerHTML=(pub.length?'<h2 class="grupo">Patrocinadores</h2>'+pub.map(m=>fichaMarca(m)).join('')+'<h2 class="grupo">Todas</h2>':'')+resto.map(m=>fichaMarca(m)).join('')+
+    (mt==='pellet'?'<div class="aviso"><b>Antes de fiarte del sello:</b> comprueba que el saco lleva el número de ENplus y búscalo en <a href="https://enplus-pellets.eu/" target="_blank" rel="noopener">enplus-pellets.eu</a>.<br><b>Si deja mucha ceniza o escoria:</b> limpia brasero e intercambiador, revisa juntas y salida de humos, y prueba con otro saco antes de tocar parámetros. <button class="link" data-busca="escoria">Ver fichas sobre escoria</button></div>'
+      :'<button class="btn sec" data-todas>Ver todas las marcas con documentación</button>')+
+    '<p class="meta" style="margin-top:16px">¿Eres fabricante o distribuidor? <a class="link" href="/marcas">Inscribe tu marca</a></p>';
+}
+$('#bMarcas').onclick=()=>{show('vMarcas');cargarMarcas()};
+$('#mf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mt=b.dataset.t;document.querySelectorAll('#mf button').forEach(x=>x.classList.toggle('on',x===b));pintarMarcas()});
+function irABuscar(k,q){filtro='';document.querySelectorAll('#f button').forEach(x=>x.classList.toggle('on',!x.dataset.f));marca=k;$('#q').value=q;show('vApp');buscar()}
+for(const s of ['#mList','#list'])$(s).addEventListener('click',e=>{
+  const b=e.target.closest('[data-vermarca],[data-busca],[data-todas],[data-aportar]');if(!b)return;e.preventDefault();const d=b.dataset;
+  if(d.aportar){abrirAporte();$('#aMarca').value=d.aportar}else irABuscar(d.vermarca||'',d.busca||'');
+});
+const EST_M={pendiente:'Por revisar',publicada:'Publicada',oculta:'Oculta'},CLS_M={pendiente:'pendiente',publicada:'pagando',oculta:''};
+async function cargarMarcasAdmin(){
+  let l;try{l=(await api('/api/marcas?todos=1')).marcas}catch(e){$('#marcasAdmin').innerHTML='<p class="err">Marcas: '+esc(e.message)+'</p>';return}
+  const pend=l.filter(m=>m.estado==='pendiente').length;
+  $('#bAdmin').setAttribute('aria-label',pend?'Panel, '+pend+' marcas por revisar':'Panel');$('#bAdmin').classList.toggle('avisa',!!pend);
+  $('#marcasAdmin').innerHTML='<details style="margin:0 0 14px"'+(pend?' open':'')+'><summary style="cursor:pointer;font-weight:600">Marcas inscritas ('+l.length+')'+(pend?' · '+pend+' por revisar':'')+'</summary><p class="meta">Enlace para enviar a las marcas: <b>'+esc(location.origin)+'/marcas</b></p>'+l.map(m=>{
+    const wa=tel34(m.telContacto).replace('+','');
+    return '<div class="u" data-mid="'+esc(m.id)+'"><b>'+esc(m.marca)+'</b> · '+esc(m.empresa)+' <span class="st '+CLS_M[m.estado]+'">'+EST_M[m.estado]+'</span> '+(m.patrocina?'<span class="st prueba">Patrocina hasta '+fmt(m.patrocinaHasta)+'</span>':m.patrocinio?'<span class="st pendiente">Quiere patrocinar</span>':'')+
+      '<div class="meta">'+esc(m.tipos.join(', '))+' · '+esc(m.contacto)+' · '+esc(m.telContacto)+' · '+esc(m.email)+(m.cif?' · CIF '+esc(m.cif):'')+' · '+fmt(m.fecha)+'<br>'+[['Sede',m.lugar],['Web',m.web],['Tel.',m.tel],['SAT',m.telSat],['Zona',m.zona],['ENplus',m.enplus],['Humedad',m.humedad],['Ceniza',m.ceniza],['Poder calorífico',m.pci],['Descripción',m.nota]].filter(x=>x[1]).map(x=>x[0]+': '+esc(x[1])).join(' · ')+'</div>'+
+      '<div class="acc">'+(m.estado==='publicada'?'<button data-ma="ocultar">Ocultar</button><input type="date" aria-label="Patrocina hasta" value="'+esc(m.patrocinaHasta||'')+'"><button data-ma="patrocinio">Guardar patrocinio</button>':'<button class="p" data-ma="publicar">Publicar</button>')+'<button data-ma="borrar">Borrar</button>'+(wa?'<a class="link" style="font-size:13px;align-self:center" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</div></div>'}).join('')+'</details>';
+}
+$('#marcasAdmin').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-ma]');if(!b)return;const box=b.closest('.u'),accion=b.dataset.ma;
+  if(accion==='borrar'&&!confirm('¿Borrar esta marca y sus datos de contacto? No se puede deshacer.'))return;
+  b.disabled=true;
+  try{await api('/api/marcas',{accion,id:box.dataset.mid,hasta:box.querySelector('input[type=date]')?.value});cargarMarcasAdmin();cargarMarcas()}
+  catch(err){alert(err.message);b.disabled=false}
+});
 
 // ---------- Mi taller ----------
 let TSOL=[],TCITA='';let TI={},TW=true,tVista='',tCli=null,TEQ=[],TROL='',tDia='',tQuien='';
@@ -984,7 +1061,8 @@ $('#aportesAdmin').addEventListener('click',async e=>{
 
 let USERS=[],fa='';
 const ESTADO={gratis:'Gratis permanente',particular:'Particular',pendiente:'Por verificar',prueba:'En prueba',pagando:'Pagando',caducado:'Sin pagar',bloqueado:'Bloqueado',admin:'Admin'};
-$('#bAdmin').onclick=()=>{show('vAdmin');pintarAvisos($('#avisosAdmin'),'Te avisamos cuando se registre un técnico o un particular, y cuando te pidan una cita.');cargarUsers();cargarAportesAdmin()};
+$('#bAdmin').onclick=()=>{show('vAdmin');pintarAvisos($('#avisosAdmin'),'Te avisamos cuando se registre un técnico, un particular o una marca, y cuando te pidan una cita.');cargarUsers();cargarAportesAdmin()};
+$('#bAdmin').onclick=()=>{show('vAdmin');cargarUsers();cargarMarcasAdmin();cargarAportesAdmin()};
 $('#qa').addEventListener('input',pintarUsers);
 $('#fa').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fa=b.dataset.f;document.querySelectorAll('#fa button').forEach(x=>x.classList.toggle('on',x===b));pintarUsers()});
 async function cargarUsers(){
