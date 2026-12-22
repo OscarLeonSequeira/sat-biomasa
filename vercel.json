@@ -3,7 +3,8 @@
     "cdg1"
   ],
   "rewrites": [
-    { "source": "/cita/:t", "destination": "/cita.html" }
+    { "source": "/cita/:t", "destination": "/cita.html" },
+    { "source": "/marcas", "destination": "/marcas.html" }
   ],
   "headers": [
     {
@@ -44,12 +45,6 @@
           "value": "/"
         }
       ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/marcas",
-      "destination": "/marcas.html"
     }
   ]
 }

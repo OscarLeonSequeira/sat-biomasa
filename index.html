@@ -1061,8 +1061,7 @@ $('#aportesAdmin').addEventListener('click',async e=>{
 
 let USERS=[],fa='';
 const ESTADO={gratis:'Gratis permanente',particular:'Particular',pendiente:'Por verificar',prueba:'En prueba',pagando:'Pagando',caducado:'Sin pagar',bloqueado:'Bloqueado',admin:'Admin'};
-$('#bAdmin').onclick=()=>{show('vAdmin');pintarAvisos($('#avisosAdmin'),'Te avisamos cuando se registre un técnico, un particular o una marca, y cuando te pidan una cita.');cargarUsers();cargarAportesAdmin()};
-$('#bAdmin').onclick=()=>{show('vAdmin');cargarUsers();cargarMarcasAdmin();cargarAportesAdmin()};
+$('#bAdmin').onclick=()=>{show('vAdmin');pintarAvisos($('#avisosAdmin'),'Te avisamos cuando se registre un técnico, un particular o una marca, y cuando te pidan una cita.');cargarUsers();cargarMarcasAdmin();cargarAportesAdmin()};
 $('#qa').addEventListener('input',pintarUsers);
 $('#fa').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fa=b.dataset.f;document.querySelectorAll('#fa button').forEach(x=>x.classList.toggle('on',x===b));pintarUsers()});
 async function cargarUsers(){
