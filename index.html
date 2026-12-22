@@ -345,6 +345,7 @@ footer a{color:inherit}
   <div class="filters" id="tf">
     <button data-t="" class="on">Clientes</button>
     <button data-t="agenda">Agenda</button>
+    <button data-t="pet">Peticiones <small id="nPet"></small></button>
     <button data-t="rev">Revisiones</button>
     <button data-t="equipo">Equipo</button>
     <button data-t="nuevo">+ Cliente</button>
@@ -408,6 +409,7 @@ footer a{color:inherit}
   </div>
 </div></header>
 <main>
+  <div id="avisosAdmin"></div>
   <div class="res" id="resumen"></div>
   <div id="marcasAdmin"></div>
   <div id="aportesAdmin"></div>
@@ -460,7 +462,7 @@ $('#bReg').onclick=async()=>{
     ME=j.user;route();
   }catch(e){$('#eReg').textContent=e.message}
 };
-async function salir(){await api('/api/auth?a=logout',{}).catch(()=>{});ME=null;DATA=[];LS.del('satb_me');LS.del('satb_docs');route()}
+async function salir(){await quitarAvisos().catch(()=>{});await api('/api/auth?a=logout',{}).catch(()=>{});ME=null;DATA=[];LS.del('satb_me');LS.del('satb_docs');route()}
 $('#bSalir').onclick=salir;$('#bSalir2').onclick=salir;
 $('#bRecargar').onclick=()=>init();
 
@@ -503,6 +505,7 @@ function route(){
   show('vApp');
   if(!DATA.length)cargarDocs();
   cargarMarcas();if(ME.admin)cargarMarcasAdmin();
+  abrirHash();
 }
 
 let DATA=[],filtro='',marca='',MARCAS={};
@@ -650,7 +653,7 @@ $('#marcasAdmin').addEventListener('click',async e=>{
 });
 
 // ---------- Mi taller ----------
-let TI={},TW=true,tVista='',tCli=null,TEQ=[],TROL='',tDia='',tQuien='';
+let TSOL=[],TCITA='';let TI={},TW=true,tVista='',tCli=null,TEQ=[],TROL='',tDia='',tQuien='';
 const TIPOS_M=['Estufa de pellet (aire)','Estufa de pellet (agua)','Caldera de pellet','Insertable','Estufa de leña','Otra'];
 const TIPOS_V=['Limpieza y mantenimiento','Avería','Instalación','Puesta en marcha','Revisión','Otra'];
 const hoy=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -661,7 +664,7 @@ const FORM={
 };
 function abrirTaller(){show('vTaller');cargarTaller()}
 async function cargarTaller(){
-  try{const j=await api('/api/taller');TI=j.items||{};TW=j.escribir;TEQ=j.equipo||[];TROL=j.rol||'';
+  try{const j=await api('/api/taller');TI=j.items||{};TW=j.escribir;TEQ=j.equipo||[];TROL=j.rol||'';TSOL=j.solicitudes||[];TCITA=j.cita||'';$('#nPet').textContent=TSOL.length||'';
     document.querySelectorAll('#tf button').forEach(b=>b.classList.toggle('hidden',TROL==='empleado'&&b.dataset.t!=='agenda'));
     $('#tq').parentElement.classList.toggle('hidden',TROL==='empleado');
     if(TROL==='empleado'&&tVista!=='agenda'){tVista='agenda';document.querySelectorAll('#tf button').forEach(x=>x.classList.toggle('on',x.dataset.t==='agenda'))}
@@ -677,6 +680,7 @@ function pintarTaller(){
   if(tVista==='agenda')return pintarAgenda();
   if(tVista==='equipo')return pintarEquipo();
   if(tVista==='importar')return pintarImportar();
+  if(tVista==='pet')return pintarPeticiones();
   const q=norm($('#tq').value.trim());
   if(tVista==='rev'){
     const ms=lista('maquina').filter(([,m])=>m.proxima&&estadoProx(m.proxima)).sort((a,b)=>a[1].proxima.localeCompare(b[1].proxima));
@@ -843,6 +847,45 @@ async function accionTaller(acc,id,el){
   if(acc==='empBaja'){if(!confirm('¿Dar de baja a este empleado? Ya no podrá entrar y sus visitas quedarán sin asignar.'))return;
     try{await api('/api/taller',{accion:'empleadoBaja',empleado:id});await cargarTaller()}catch(er){alert(er.message)}return}
   if(acc==='impOk')return importarYa(el);
+  if(/^(cita|pet)/.test(acc))return accionPeticion(acc,id,el);
+}
+// ----- Peticiones de cita por el enlace público -----
+const citaURL=()=>location.origin+'/cita/'+TCITA;
+const waURL=(tel,txt)=>'https://wa.me/'+(tel?(tel.length===9?'34':'')+tel:'')+'?text='+encodeURIComponent(txt);
+const citaTxt=()=>'Pide aquí tu cita para el mantenimiento o la reparación de tu estufa o caldera: '+citaURL();
+function pintarPeticiones(){
+  $('#tInfo').textContent=TSOL.length?TSOL.length+(TSOL.length===1?' petición':' peticiones')+' por confirmar':'No tienes peticiones por confirmar';
+  $('#tList').innerHTML=TSOL.map(s=>{const tel=(s.telefono||'').replace(/\D/g,''),dir=dirCli(s);
+    const ya=lista('cliente').find(([,c])=>tel&&(c.telefono||'').replace(/\D/g,'').slice(-9)===tel.slice(-9));
+    return '<form class="tform" data-pet="'+esc(s.id)+'" style="padding-top:12px"><b style="font-size:17px">'+esc(s.nombre)+'</b> <span class="st '+(s.motivo==='Avería'?'caducado':'prueba')+'">'+esc(s.motivo)+'</span>'+
+      '<div class="meta">'+esc(dir)+' · '+esc(s.telefono)+'</div>'+(s.marca||s.modelo?'<div class="meta">'+esc([s.marca,s.modelo].filter(Boolean).join(' '))+'</div>':'')+
+      '<p>Le viene bien: <b>'+(s.fecha?fmt(s.fecha):'cualquier día')+(s.franja?', '+esc(s.franja.toLowerCase()):'')+'</b></p>'+(s.notas?'<p>'+esc(s.notas)+'</p>':'')+
+      (ya?'<p class="meta">Ese teléfono ya es de tu cliente <b>'+esc(ya[1].nombre)+'</b>: la cita irá a su ficha.</p>':'')+
+      '<div class="acc"><a href="tel:'+tel+'">Llamar</a><a class="sec" target="_blank" rel="noopener" href="https://wa.me/'+(tel.length===9?'34':'')+tel+'">WhatsApp</a></div>'+
+      (TW?'<label>Día de la visita</label><input type="date" name="fecha" value="'+esc(s.fecha&&s.fecha>=hoy()?s.fecha:hoy())+'"><label>Hora (opcional)</label><input type="time" name="hora">'+
+      (TEQ.length?'<label>Asignar a</label><select name="asignado"><option value="">Yo</option>'+TEQ.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nombre)+'</option>').join('')+'</select>':'')+
+      '<button class="btn" type="button" data-acc="petOk" data-id="'+esc(s.id)+'">Poner en la agenda</button><button class="btn sec" type="button" data-acc="petNo" data-id="'+esc(s.id)+'">Descartar</button><div class="err"></div>':'')+'</form>'}).join('')+
+    '<div class="tform"><h3>Tu enlace para pedir cita</h3>'+(TCITA?'<p>Mándalo a tus clientes. Lo rellenan sin crear cuenta y la petición te llega aquí.</p><input type="text" readonly aria-label="Tu enlace" value="'+esc(citaURL())+'">'+
+      '<div class="acc" style="margin-top:12px"><a target="_blank" rel="noopener" href="'+esc(waURL('',citaTxt()))+'">Enviar por WhatsApp</a><a class="sec" href="#" data-acc="citaCopiar">Copiar enlace</a><a class="sec" target="_blank" href="'+esc(citaURL())+'">Ver cómo queda</a></div>'+
+      (TW?'<p class="meta">¿Te llegan peticiones falsas? <button class="link" data-acc="citaNuevo">Cambiar el enlace</button></p>':''):
+      '<p>Crea un enlace para que tus clientes pidan mantenimiento sin tener que registrarse.</p>'+(TW?'<button class="btn" data-acc="citaCrear">Crear mi enlace</button>':''))+'</div><div id="avisosTaller"></div>';
+  if(TW)pintarAvisos($('#avisosTaller'),'Te avisamos en cuanto alguien pida una cita por tu enlace.');
+}
+async function accionPeticion(acc,id,el){
+  if(acc==='citaCopiar'){try{await navigator.clipboard.writeText(citaURL());el.textContent='Copiado'}catch(e){prompt('Copia el enlace:',citaURL())}return}
+  if(acc==='citaNuevo'&&!confirm('El enlace que ya hayas mandado dejará de funcionar. ¿Crear uno nuevo?'))return;
+  if(acc==='petNo'&&!confirm('¿Descartar esta petición? Se borrarán sus datos.'))return;
+  el.disabled=true;
+  try{
+    if(acc==='citaCrear'||acc==='citaNuevo'){TCITA=(await api('/api/taller',{accion:'enlace',nuevo:acc==='citaNuevo'})).cita;return pintarPeticiones()}
+    if(acc==='petNo'){await api('/api/taller',{accion:'solicitudNo',id})}
+    if(acc==='petOk'){const f=el.closest('form'),s=TSOL.find(x=>x.id===id);
+      const j=await api('/api/taller',{accion:'solicitudOk',id,fecha:f.fecha.value,hora:f.hora.value,asignado:f.asignado?.value||''});TI=j.items;const v=TI[j.visita];
+      TSOL=TSOL.filter(x=>x.id!==id);$('#nPet').textContent=TSOL.length||'';pintarPeticiones();
+      const tel=s.telefono.replace(/\D/g,''),dia=new Date(v.fecha+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+      $('#tList').insertAdjacentHTML('afterbegin','<div class="aviso">La cita de <b>'+esc(s.nombre)+'</b> ya está en tu agenda para el <b>'+esc(dia)+(v.hora?' a las '+esc(v.hora):'')+'</b>. El cliente aún no lo sabe: <a class="link" target="_blank" rel="noopener" href="'+esc(waURL(tel,'Hola, '+s.nombre+'. Te confirmamos la visita para el '+dia+(v.hora?' a las '+v.hora:'')+'. Un saludo, '+(ME.empresa||ME.nombre||'')))+'">confírmaselo por WhatsApp</a>.</div>');window.scrollTo(0,0);return}
+    TSOL=TSOL.filter(x=>x.id!==id);$('#nPet').textContent=TSOL.length||'';pintarPeticiones();
+  }catch(er){const x=el.closest('form')?.querySelector('.err');if(x)x.textContent=er.message;else alert(er.message);el.disabled=false}
 }
 function pdfParte(id){
   const v=TI[id],p=v.parte||{},c=TI[v.cid]||{},m=TI[v.mid]||{};
@@ -1018,7 +1061,7 @@ $('#aportesAdmin').addEventListener('click',async e=>{
 
 let USERS=[],fa='';
 const ESTADO={gratis:'Gratis permanente',particular:'Particular',pendiente:'Por verificar',prueba:'En prueba',pagando:'Pagando',caducado:'Sin pagar',bloqueado:'Bloqueado',admin:'Admin'};
-$('#bAdmin').onclick=()=>{show('vAdmin');cargarUsers();cargarMarcasAdmin();cargarAportesAdmin()};
+$('#bAdmin').onclick=()=>{show('vAdmin');pintarAvisos($('#avisosAdmin'),'Te avisamos cuando se registre un técnico, un particular o una marca, y cuando te pidan una cita.');cargarUsers();cargarMarcasAdmin();cargarAportesAdmin()};
 $('#qa').addEventListener('input',pintarUsers);
 $('#fa').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fa=b.dataset.f;document.querySelectorAll('#fa button').forEach(x=>x.classList.toggle('on',x===b));pintarUsers()});
 async function cargarUsers(){
@@ -1072,6 +1115,42 @@ async function init(){
   }
   route();
 }
+// ---------- Avisos en el móvil y en el ordenador ----------
+const hayAvisos='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const suscripcion=async()=>{const r=await navigator.serviceWorker.getRegistration();return r&&r.pushManager.getSubscription()};
+async function quitarAvisos(){const s=hayAvisos&&await suscripcion();if(!s)return;await api('/api/avisos',{accion:'baja',endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe()}
+async function pintarAvisos(box,para){
+  let activo=false,txt;
+  try{const s=hayAvisos&&await suscripcion();if(s&&Notification.permission==='granted')activo=(await api('/api/avisos',{accion:'estado',endpoint:s.endpoint})).activo}catch(e){}
+  if(activo)txt='<b>Avisos activados en este dispositivo.</b> <button class="link" data-av="no">Desactivar</button>';
+  else if(!hayAvisos)txt=iOS&&!standalone?'<b>Para recibir avisos en el iPhone</b>, pulsa Compartir y Añadir a pantalla de inicio. Luego abre la app desde ese icono y vuelve aquí.':'Este navegador no admite avisos. En el ordenador usa Chrome, Edge o Firefox.';
+  else if(Notification.permission==='denied')txt='<b>Los avisos están bloqueados en este dispositivo.</b> Permítelos para esta web en los ajustes del navegador y vuelve aquí.';
+  else txt='<b>Recibe avisos en este dispositivo.</b> '+para+' Actívalo en cada móvil u ordenador donde lo quieras.<button class="btn" data-av="si">Activar avisos aquí</button>';
+  box.innerHTML='<div class="aviso">'+txt+'<div class="err"></div></div>';
+  const b=box.querySelector('[data-av]');if(!b)return;
+  b.onclick=async()=>{b.disabled=true;
+    try{
+      if(b.dataset.av==='no')await quitarAvisos();
+      else if(await Notification.requestPermission()==='granted'){
+        const k=(await api('/api/avisos')).clave,r=await navigator.serviceWorker.ready;
+        const bin=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+        let s=await r.pushManager.getSubscription();if(s)await s.unsubscribe();
+        s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bin});
+        await api('/api/avisos',{accion:'alta',sub:s.toJSON()});
+      }
+      pintarAvisos(box,para);
+    }catch(e){box.querySelector('.err').textContent='No se han podido activar: '+e.message;b.disabled=false}};
+}
+// Al tocar un aviso se abre la pantalla que toca (#panel o #peticiones)
+function abrirHash(){
+  const h=location.hash;if(!ME||!ME.acceso||(h!=='#panel'&&h!=='#peticiones'))return;
+  history.replaceState(null,'','/');
+  if(h==='#panel'){if(ME.admin)$('#bAdmin').click();return}
+  if(ME.tipo==='empleado')return;
+  tVista='pet';tCli=null;document.querySelectorAll('#tf button').forEach(x=>x.classList.toggle('on',x.dataset.t==='pet'));abrirTaller();
+}
+addEventListener('hashchange',abrirHash);
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.abrir){location.hash=new URL(e.data.abrir).hash;abrirHash()}});
 // ---------- App en el móvil ----------
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 let instEvt=null;

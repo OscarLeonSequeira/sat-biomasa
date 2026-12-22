@@ -3,6 +3,7 @@ import {
   leer, guardar, idDe, rutaUser, hashPass, passOk, publico,
   cookieSesion, cookieFuera, usuarioSesion, conJefe, json, limpio, PROVINCIAS,
 } from './_lib.js';
+import { avisarAdmin } from './_avisos.js';
 
 export default async function handler(req, res) {
   try {
@@ -50,6 +51,9 @@ export default async function handler(req, res) {
       };
       if (tipo === 'tecnico') u.publico = { visible: true, zonas: PROVINCIAS.includes(datos.provincia) ? [datos.provincia] : [], tel: datos.tel, web: '', nota: '' };
       await guardar(rutaUser(id), u);
+      if (!esAdmin) await avisarAdmin(tipo === 'particular'
+        ? { titulo: 'Nuevo particular', texto: [u.nombre, u.provincia].join(' · '), url: '/#panel' }
+        : { titulo: 'Nuevo servicio técnico por verificar', texto: [u.empresa, u.nombre, u.provincia].filter(Boolean).join(' · '), url: '/#panel' });
       return json(res, 200, { user: publico(u) }, { 'Set-Cookie': cookieSesion(id) });
     }
 

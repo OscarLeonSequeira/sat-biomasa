@@ -2,6 +2,10 @@
   "regions": [
     "cdg1"
   ],
+  "rewrites": [
+    { "source": "/cita/:t", "destination": "/cita.html" },
+    { "source": "/marcas", "destination": "/marcas.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -41,12 +45,6 @@
           "value": "/"
         }
       ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/marcas",
-      "destination": "/marcas.html"
     }
   ]
 }

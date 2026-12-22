@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import base from './_marcas.json' with { type: 'json' };
 import { leer, guardar, borrar, listar, usuarioSesion, estado, json, limpio } from './_lib.js';
+import { avisarAdmin } from './_avisos.js';
 
 const TIPOS = ['estufas', 'calderas', 'pellet'];
 const MAX_PENDIENTES = 300; // tope por si alguien llena el formulario con un robot
@@ -60,6 +61,7 @@ async function inscribir(b, res) {
   if (existentes.some(x => x.id === id)) return json(res, 409, { error: 'Ya tenemos la inscripción de esta marca con ese email. Si quieres cambiar algo, escríbenos por WhatsApp.' });
   if (existentes.filter(x => x.estado === 'pendiente').length >= MAX_PENDIENTES) return json(res, 503, { error: 'Ahora mismo no podemos recibir más inscripciones. Escríbenos por WhatsApp.' });
   await guardar(ruta(id), { id, ...m, estado: 'pendiente', fecha: new Date().toISOString(), patrocinaHasta: null });
+  await avisarAdmin({ titulo: m.patrocinio ? 'Una marca quiere patrocinar' : 'Nueva marca inscrita', texto: [m.marca, m.empresa, m.tipos.join(', ')].filter(Boolean).join(' · '), url: '/#panel' });
   return json(res, 200, { ok: true });
 }
 

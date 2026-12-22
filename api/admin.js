@@ -4,6 +4,7 @@ import {
   leer, guardar, borrar, listar, rutaUser, hashPass, publico, estado,
   usuarioSesion, json, limpio, PRECIOS, PRECIO_EMPLEADO,
 } from './_lib.js';
+import { borrarSubs } from './_avisos.js';
 
 const DIA = 86400000;
 function sumar(fechaMs, tipo) {
@@ -70,6 +71,8 @@ export default async function handler(req, res) {
       case 'borrar':
         if (u.admin) return json(res, 400, { error: 'No puedes borrar al administrador' });
         await borrar(rutaUser(u.id));
+        await borrarSubs(u);
+        if (u.cita) await borrar(`citas/${u.cita}.json`);
         return json(res, 200, { ok: true, borrado: u.id });
       default:
         return json(res, 400, { error: 'Acción desconocida' });
