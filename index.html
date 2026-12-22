@@ -728,7 +728,7 @@ $('#vTaller').addEventListener('click',async e=>{
     try{const j=await api('/api/taller',{accion:'borrar',id:bb.dataset.borrar});TI=j.items;if(!TI[tCli])tCli=null;pintarTaller()}catch(er){alert(er.message)}return}
   const dd=t.closest('[data-dia]');if(dd){tDia=dd.dataset.dia;pintarAgenda();window.scrollTo(0,0);return}
   const pb=t.closest('[data-parte]');if(pb){e.stopPropagation();return abrirParte(pb.dataset.parte)}
-  const ac=t.closest('[data-acc]');if(ac)return accionTaller(ac.dataset.acc,ac.dataset.id,ac);
+  const ac=t.closest('[data-acc]');if(ac&&ac.getAttribute('href')==='#')e.preventDefault();if(ac)return accionTaller(ac.dataset.acc,ac.dataset.id,ac);
   const ed=t.closest('[data-editar]');if(ed){e.preventDefault();if(!TW)return;const id=ed.dataset.editar;return editar(TI[id].k,id,TI[id])}
   const c=t.closest('[data-c]');if(c){fichaCli(c.dataset.c);window.scrollTo(0,0)}
 });
@@ -773,8 +773,9 @@ function pintarAgenda(){
   const d=$('#tDia');if(d)d.onchange=()=>{tDia=d.value||hoy();pintarAgenda()};
   const q=$('#tQuien');if(q)q.onchange=()=>{tQuien=q.value;pintarAgenda()};
 }
-function rutaURL(vs){
-  const ds=vs.map(([,v])=>dirCli(TI[v.cid]||{})).filter(Boolean);
+const rutaURL=vs=>rutaDirs(vs.map(([,v])=>TI[v.cid]||{}));
+function rutaDirs(cs){
+  const ds=cs.map(dirCli).filter(Boolean);
   if(!ds.length)return '#';
   const dest=ds.pop();
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest)+(ds.length?'&waypoints='+encodeURIComponent(ds.slice(0,9).join('|')):'');
@@ -819,6 +820,7 @@ $('#vTaller').addEventListener('change',async e=>{
   const as=e.target.closest('[data-asig]');if(as){const id=as.dataset.asig;as.disabled=true;
     try{const j=await api('/api/taller',{accion:'guardar',id,item:{...TI[id],asignado:as.value}});TI=j.items;as.disabled=false;as.insertAdjacentHTML('afterend','<span class="meta" style="color:#15803d"> Asignada ✓</span>')}
     catch(er){alert(er.message);as.disabled=false}}
+  const pf=e.target.closest('[data-pet]');if(pf)pintarDiaPet(pf);
   const im=e.target.closest('#impFile');if(im&&im.files[0])leerImport(im.files[0]);
 });
 async function accionTaller(acc,id,el){
@@ -853,26 +855,61 @@ async function accionTaller(acc,id,el){
 const citaURL=()=>location.origin+'/cita/'+TCITA;
 const waURL=(tel,txt)=>'https://wa.me/'+(tel?(tel.length===9?'34':'')+tel:'')+'?text='+encodeURIComponent(txt);
 const citaTxt=()=>'Pide aquí tu cita para el mantenimiento o la reparación de tu estufa o caldera: '+citaURL();
+const diaTxt=f=>new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+const mismoLugar=(a,b)=>!!norm(a.localidad).trim()&&norm(a.localidad).trim()===norm(b.localidad).trim();
+const cuando=p=>diaTxt(p.fecha)+(p.hora?' a las '+p.hora:'');
+// Lo que ya hay un día: visitas de la agenda y citas propuestas a otros clientes que aún no han contestado
+function delDia(fecha,quien,menos){
+  return [...lista('visita').filter(([,v])=>v.fecha===fecha&&!v.hecha&&(v.asignado||'')===quien).map(([,v])=>({c:TI[v.cid]||{},hora:v.hora,tipo:v.tipo})),
+    ...TSOL.filter(x=>x.id!==menos&&x.propuesta&&x.propuesta.fecha===fecha&&x.propuesta.asignado===quien).map(x=>({c:x,hora:x.propuesta.hora,tipo:x.motivo,prop:true}))]
+    .sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
+}
+// Próximos días en los que ya se pasa cerca: primero la misma localidad, después la misma provincia
+function diasCerca(s,quien){
+  const fs=new Set([...lista('visita').filter(([,v])=>!v.hecha).map(([,v])=>v.fecha),...TSOL.filter(x=>x.propuesta).map(x=>x.propuesta.fecha)].filter(f=>f&&f>=hoy()));
+  return [...fs].map(f=>{const l=delDia(f,quien,s.id);return {f,n:l.length,loc:l.filter(x=>mismoLugar(x.c,s)).length,prov:l.filter(x=>s.provincia&&x.c.provincia===s.provincia).length}})
+    .filter(d=>d.loc||d.prov).sort((a,b)=>(!!b.loc-!!a.loc)||a.f.localeCompare(b.f)).slice(0,5);
+}
+function propuestaTxt(s,p){return 'Hola, '+s.nombre+'. Soy '+(ME.empresa||ME.nombre||'tu servicio técnico')+'. Hemos recibido tu petición de cita ('+s.motivo.toLowerCase()+'). ¿Te vendría bien el '+cuando(p)+'? Si no puedes, dime qué día y hora te vienen mejor.'}
+function valoresPet(f){return {fecha:f.fecha.value,hora:f.hora.value,asignado:f.asignado?.value||''}}
+// Se repinta al cambiar el día, la hora o el técnico
+function pintarDiaPet(f){
+  const s=TSOL.find(x=>x.id===f.dataset.pet),p=valoresPet(f),tel=s.telefono.replace(/\D/g,'');
+  const cerca=diasCerca(s,p.asignado),l=p.fecha?delDia(p.fecha,p.asignado,s.id):[];
+  f.querySelector('.cerca').innerHTML=cerca.length?'<p class="meta" style="margin:12px 0 6px">Días en los que ya vas cerca:</p><div class="acc">'+cerca.map(d=>'<a class="sec" href="#" data-acc="petDia" data-id="'+esc(d.f)+'"'+(d.f===p.fecha?' style="border-color:var(--acc);background:var(--suave)"':'')+'>'+esc(new Date(d.f+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))+' · '+(d.loc?d.loc+' en '+esc(s.localidad):d.prov+' en la provincia')+'</a>').join('')+'</div>':'';
+  f.querySelector('.deldia').innerHTML=!p.fecha?'':l.length?'<p class="meta" style="margin:10px 0 2px">Ese día ya tienes:</p>'+l.map(x=>'<div class="meta">'+(x.hora?'<b>'+esc(x.hora)+'</b> · ':'')+esc(x.c.nombre||'')+' · '+(mismoLugar(x.c,s)?'<b>'+esc(x.c.localidad)+'</b>':esc(x.c.localidad||''))+(x.prop?' · <span class="pronto">propuesta, sin confirmar</span>':'')+'</div>').join('')+
+    '<p style="margin:6px 0 0"><a class="link" target="_blank" rel="noopener" href="'+esc(rutaDirs([...l,{c:s,hora:p.hora}].sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99')).map(x=>x.c)))+'">Ver la ruta de ese día con esta parada</a></p>':'<p class="meta" style="margin:10px 0 0">Ese día no tienes ninguna visita.</p>';
+  const wa=f.querySelector('[data-acc=petProp]');wa.href=p.fecha?waURL(tel,propuestaTxt(s,p)):'#';
+}
 function pintarPeticiones(){
-  $('#tInfo').textContent=TSOL.length?TSOL.length+(TSOL.length===1?' petición':' peticiones')+' por confirmar':'No tienes peticiones por confirmar';
-  $('#tList').innerHTML=TSOL.map(s=>{const tel=(s.telefono||'').replace(/\D/g,''),dir=dirCli(s);
+  const esp=TSOL.filter(s=>s.propuesta).length;
+  $('#tInfo').textContent=TSOL.length?(TSOL.length-esp)+' por proponer día · '+esp+' esperando respuesta del cliente':'No tienes peticiones pendientes';
+  $('#tList').innerHTML=TSOL.map(s=>{const tel=(s.telefono||'').replace(/\D/g,''),dir=dirCli(s),p=s.propuesta;
     const ya=lista('cliente').find(([,c])=>tel&&(c.telefono||'').replace(/\D/g,'').slice(-9)===tel.slice(-9));
+    const pref=[s.fecha,s.fecha2].filter(Boolean).map(diaTxt).join(' o el '),ini=p?p.fecha:[s.fecha,s.fecha2].find(f=>f&&f>=hoy())||'';
     return '<form class="tform" data-pet="'+esc(s.id)+'" style="padding-top:12px"><b style="font-size:17px">'+esc(s.nombre)+'</b> <span class="st '+(s.motivo==='Avería'?'caducado':'prueba')+'">'+esc(s.motivo)+'</span>'+
       '<div class="meta">'+esc(dir)+' · '+esc(s.telefono)+'</div>'+(s.marca||s.modelo?'<div class="meta">'+esc([s.marca,s.modelo].filter(Boolean).join(' '))+'</div>':'')+
-      '<p>Le viene bien: <b>'+(s.fecha?fmt(s.fecha):'cualquier día')+(s.franja?', '+esc(s.franja.toLowerCase()):'')+'</b></p>'+(s.notas?'<p>'+esc(s.notas)+'</p>':'')+
+      '<p>Prefiere: <b>'+(pref?'el '+esc(pref):'cualquier día')+(s.franja?', por la '+esc(s.franja.toLowerCase()):'')+'</b></p>'+(s.notas?'<p>'+esc(s.notas)+'</p>':'')+
       (ya?'<p class="meta">Ese teléfono ya es de tu cliente <b>'+esc(ya[1].nombre)+'</b>: la cita irá a su ficha.</p>':'')+
-      '<div class="acc"><a href="tel:'+tel+'">Llamar</a><a class="sec" target="_blank" rel="noopener" href="https://wa.me/'+(tel.length===9?'34':'')+tel+'">WhatsApp</a></div>'+
-      (TW?'<label>Día de la visita</label><input type="date" name="fecha" value="'+esc(s.fecha&&s.fecha>=hoy()?s.fecha:hoy())+'"><label>Hora (opcional)</label><input type="time" name="hora">'+
-      (TEQ.length?'<label>Asignar a</label><select name="asignado"><option value="">Yo</option>'+TEQ.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.nombre)+'</option>').join('')+'</select>':'')+
-      '<button class="btn" type="button" data-acc="petOk" data-id="'+esc(s.id)+'">Poner en la agenda</button><button class="btn sec" type="button" data-acc="petNo" data-id="'+esc(s.id)+'">Descartar</button><div class="err"></div>':'')+'</form>'}).join('')+
+      (p?'<div class="aviso" style="margin:10px 0">Propuesto: <b>'+esc(cuando(p))+'</b>. Falta que el cliente diga que sí.</div>':'')+
+      '<div class="acc"><a class="sec" href="tel:'+tel+'">Llamar</a><a class="sec" target="_blank" rel="noopener" href="https://wa.me/'+(tel.length===9?'34':'')+tel+'">WhatsApp</a></div>'+
+      (TW?(TEQ.length?'<label>Quién va</label><select name="asignado"><option value="">Yo</option>'+TEQ.map(e=>'<option value="'+esc(e.id)+'"'+(p&&p.asignado===e.id?' selected':'')+'>'+esc(e.nombre)+'</option>').join('')+'</select>':'')+
+      '<div class="cerca"></div><label>Día</label><input type="date" name="fecha" min="'+hoy()+'" value="'+esc(ini)+'"><label>Hora</label><input type="time" name="hora" value="'+esc(p?p.hora:'')+'"><div class="deldia"></div>'+
+      '<a class="btn'+(p?' sec':'')+'" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="#" data-acc="petProp" data-id="'+esc(s.id)+'">'+(p?'Proponer otro día por WhatsApp':'Proponer este día por WhatsApp')+'</a>'+
+      '<button class="btn'+(p?'':' sec')+'" type="button" data-acc="petOk" data-id="'+esc(s.id)+'">El cliente está de acuerdo: a la agenda</button><button class="btn sec" type="button" data-acc="petNo" data-id="'+esc(s.id)+'">Descartar</button><div class="err"></div>':'')+'</form>'}).join('')+
     '<div class="tform"><h3>Tu enlace para pedir cita</h3>'+(TCITA?'<p>Mándalo a tus clientes. Lo rellenan sin crear cuenta y la petición te llega aquí.</p><input type="text" readonly aria-label="Tu enlace" value="'+esc(citaURL())+'">'+
       '<div class="acc" style="margin-top:12px"><a target="_blank" rel="noopener" href="'+esc(waURL('',citaTxt()))+'">Enviar por WhatsApp</a><a class="sec" href="#" data-acc="citaCopiar">Copiar enlace</a><a class="sec" target="_blank" href="'+esc(citaURL())+'">Ver cómo queda</a></div>'+
       (TW?'<p class="meta">¿Te llegan peticiones falsas? <button class="link" data-acc="citaNuevo">Cambiar el enlace</button></p>':''):
       '<p>Crea un enlace para que tus clientes pidan mantenimiento sin tener que registrarse.</p>'+(TW?'<button class="btn" data-acc="citaCrear">Crear mi enlace</button>':''))+'</div><div id="avisosTaller"></div>';
   if(TW)pintarAvisos($('#avisosTaller'),'Te avisamos en cuanto alguien pida una cita por tu enlace.');
+  document.querySelectorAll('[data-pet] [name=fecha]').forEach(x=>pintarDiaPet(x.form));
 }
 async function accionPeticion(acc,id,el){
   if(acc==='citaCopiar'){try{await navigator.clipboard.writeText(citaURL());el.textContent='Copiado'}catch(e){prompt('Copia el enlace:',citaURL())}return}
+  if(acc==='petDia'){const f=el.closest('form');f.fecha.value=id;return pintarDiaPet(f)}
+  if(acc==='petProp'){ // el enlace abre WhatsApp; aquí solo se apunta la propuesta
+    const f=el.closest('form'),p=valoresPet(f),s=TSOL.find(x=>x.id===id);if(!p.fecha)return f.querySelector('.err').textContent='Elige el día que le propones';
+    try{s.propuesta=(await api('/api/taller',{accion:'solicitudPropuesta',id,...p})).propuesta;pintarPeticiones()}catch(er){f.querySelector('.err').textContent=er.message}return}
   if(acc==='citaNuevo'&&!confirm('El enlace que ya hayas mandado dejará de funcionar. ¿Crear uno nuevo?'))return;
   if(acc==='petNo'&&!confirm('¿Descartar esta petición? Se borrarán sus datos.'))return;
   el.disabled=true;
@@ -880,10 +917,11 @@ async function accionPeticion(acc,id,el){
     if(acc==='citaCrear'||acc==='citaNuevo'){TCITA=(await api('/api/taller',{accion:'enlace',nuevo:acc==='citaNuevo'})).cita;return pintarPeticiones()}
     if(acc==='petNo'){await api('/api/taller',{accion:'solicitudNo',id})}
     if(acc==='petOk'){const f=el.closest('form'),s=TSOL.find(x=>x.id===id);
+      if(!f.fecha.value){f.querySelector('.err').textContent='Pon el día que habéis acordado';el.disabled=false;return}
       const j=await api('/api/taller',{accion:'solicitudOk',id,fecha:f.fecha.value,hora:f.hora.value,asignado:f.asignado?.value||''});TI=j.items;const v=TI[j.visita];
       TSOL=TSOL.filter(x=>x.id!==id);$('#nPet').textContent=TSOL.length||'';pintarPeticiones();
       const tel=s.telefono.replace(/\D/g,''),dia=new Date(v.fecha+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
-      $('#tList').insertAdjacentHTML('afterbegin','<div class="aviso">La cita de <b>'+esc(s.nombre)+'</b> ya está en tu agenda para el <b>'+esc(dia)+(v.hora?' a las '+esc(v.hora):'')+'</b>. El cliente aún no lo sabe: <a class="link" target="_blank" rel="noopener" href="'+esc(waURL(tel,'Hola, '+s.nombre+'. Te confirmamos la visita para el '+dia+(v.hora?' a las '+v.hora:'')+'. Un saludo, '+(ME.empresa||ME.nombre||'')))+'">confírmaselo por WhatsApp</a>.</div>');window.scrollTo(0,0);return}
+      $('#tList').insertAdjacentHTML('afterbegin','<div class="aviso">La cita de <b>'+esc(s.nombre)+'</b> ya está en tu agenda para el <b>'+esc(dia)+(v.hora?' a las '+esc(v.hora):'')+'</b>. <a class="link" target="_blank" rel="noopener" href="'+esc(waURL(tel,'Hola, '+s.nombre+'. Te confirmamos la visita para el '+dia+(v.hora?' a las '+v.hora:'')+'. Un saludo, '+(ME.empresa||ME.nombre||'')))+'">Enviarle la confirmación por WhatsApp</a></div>');window.scrollTo(0,0);return}
     TSOL=TSOL.filter(x=>x.id!==id);$('#nPet').textContent=TSOL.length||'';pintarPeticiones();
   }catch(er){const x=el.closest('form')?.querySelector('.err');if(x)x.textContent=er.message;else alert(er.message);el.disabled=false}
 }

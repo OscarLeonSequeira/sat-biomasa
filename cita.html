@@ -29,7 +29,8 @@ a{color:#c2410c}.err{color:#b42318;margin-top:10px;min-height:22px}.trampa{posit
   <div><label for="marca">Marca (si la sabes)</label><input id="marca" name="marca" maxlength="60"></div>
   <div><label for="modelo">Modelo (si lo sabes)</label><input id="modelo" name="modelo" maxlength="60"></div>
   <div><label for="fecha">Día que prefieres</label><input id="fecha" name="fecha" type="date"></div>
-  <div><label for="franja">Horario</label><select id="franja" name="franja"><option value="">Me da igual</option><option>Mañana</option><option>Tarde</option></select></div></div>
+  <div><label for="fecha2">Otro día posible</label><input id="fecha2" name="fecha2" type="date"></div></div>
+  <label for="franja">Horario que prefieres</label><select id="franja" name="franja"><option value="">Me da igual</option><option>Mañana</option><option>Tarde</option></select>
   <label for="notas">¿Algo que debamos saber? (opcional)</label><textarea id="notas" name="notas" rows="3" maxlength="600" placeholder="Ej.: sale el error Er12 y no enciende"></textarea>
   <div class="trampa" aria-hidden="true"><label>Web<input name="web" tabindex="-1" autocomplete="off"></label></div>
   <label class="chk"><input type="checkbox" name="acepto"><span>Acepto que <b id="emp"></b> use estos datos para atender mi petición. <a href="/privacidad.html" target="_blank">Privacidad</a></span></label>
@@ -44,14 +45,14 @@ let D;
 async function pide(url,o){const r=await fetch(url,o);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'No hay conexión. Inténtalo de nuevo.');return j}
 function llamar(){const p=document.createElement('p');if(D&&D.tel){const a=document.createElement('a');a.href='tel:'+D.tel.replace(/[^\d+]/g,'');a.textContent=D.tel;p.append('Si es urgente, llama al ',a,'.')}return p}
 pide('/api/cita?t='+encodeURIComponent(t)).then(j=>{D=j;
-  $('#sub').textContent='';const b=document.createElement('b');b.textContent=j.empresa;$('#sub').append(b,' te llamará o te escribirá para confirmarte el día. No tienes que registrarte.');
+  $('#sub').textContent='';const b=document.createElement('b');b.textContent=j.empresa;$('#sub').append(b,' te llamará o te escribirá para acordar contigo el día y la hora. No tienes que registrarte.');
   $('#emp').textContent=j.empresa;op($('#motivo'),j.motivos);$('#provincia').add(new Option('Elige…',''));op($('#provincia'),j.provincias,j.provincia);
-  $('#fecha').min=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('#f').classList.remove('hidden')
+  $('#fecha').min=$('#fecha2').min=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('#f').classList.remove('hidden')
 }).catch(e=>{$('#sub').textContent=e.message});
 $('#f').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector('button'),d=Object.fromEntries(new FormData(f));
   d.t=t;d.acepto=f.acepto.checked;btn.disabled=true;$('#e').textContent='';
   try{await pide('/api/cita',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
-    const h=document.createElement('h2'),p=document.createElement('p');h.textContent='Petición enviada';p.textContent=D.empresa+' ya la tiene. Te llamará o te escribirá al '+d.telefono+' para confirmarte el día y la hora.';
+    const h=document.createElement('h2'),p=document.createElement('p');h.textContent='Petición enviada';p.textContent=D.empresa+' ya la tiene. Te llamará o te escribirá al '+d.telefono+' para acordar contigo el día y la hora.';
     $('#fin').append(h,p,llamar());f.classList.add('hidden');$('#fin').classList.remove('hidden');scrollTo(0,0)
   }catch(e){$('#e').textContent=e.message;btn.disabled=false}};
 </script></body></html>

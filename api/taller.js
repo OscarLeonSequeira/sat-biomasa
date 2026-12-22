@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { get, put } from '@vercel/blob';
 import { usuarioSesion, estado, json, limpio, leer, guardar, borrar, idDe, rutaUser, hashPass } from './_lib.js';
 import { cifrar, descifrar } from './_cifrado.js';
-import { todas, una, quitar } from './_solicitudes.js';
+import { todas, una, cambiar, quitar } from './_solicitudes.js';
 
 const CAMPOS = {
   cliente: ['nombre', 'telefono', 'email', 'direccion', 'localidad', 'provincia', 'notas', 'informado', 'informadoFecha'],
@@ -188,6 +188,14 @@ export default async function handler(req, res) {
       return json(res, 200, { cita: u.cita });
     }
     if (b.accion === 'solicitudNo') { await quitar(u.id, limpio(b.id, 60)); return json(res, 200, { ok: true }); }
+    if (b.accion === 'solicitudPropuesta') { // aún no toca la agenda: falta que el cliente diga que sí
+      const id = limpio(b.id, 60), s = await una(u.id, id);
+      if (!s) return json(res, 404, { error: 'Esa petición ya no está' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(b.fecha)) return json(res, 400, { error: 'Elige el día que le propones' });
+      s.propuesta = { fecha: b.fecha, hora: /^\d{2}:\d{2}$/.test(b.hora) ? b.hora : '', asignado: (u.empleados || []).includes(b.asignado) ? b.asignado : '', enviada: Date.now() };
+      await cambiar(u.id, id, s);
+      return json(res, 200, { propuesta: s.propuesta });
+    }
     if (b.accion === 'solicitudOk') {
       const sid = limpio(b.id, 60), s = await una(u.id, sid);
       if (!s) return json(res, 404, { error: 'Esa petición ya no está' });
