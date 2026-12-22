@@ -1,6 +1,6 @@
 // SAT BIOMASA: guarda la interfaz para abrirla sin cobertura. Los datos (/api) nunca se guardan aquí.
-const CACHE = 'satb-v1';
-const SHELL = ['/', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/privacidad.html'];
+const CACHE = 'satb-v2';
+const SHELL = ['/', '/manifest.json', '/icon.svg', '/fonts/archivo.woff2', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/privacidad.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
