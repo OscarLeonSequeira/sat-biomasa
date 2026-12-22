@@ -4,16 +4,22 @@
   ],
   "rewrites": [
     { "source": "/cita/:t", "destination": "/cita.html" },
-    { "source": "/marcas", "destination": "/marcas.html" }
+    { "source": "/marcas", "destination": "/marcas.html" },
+    { "source": "/tecnicos", "destination": "/tecnicos.html" }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!tecnicos$|sitemap\\.xml$).*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"

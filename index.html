@@ -448,6 +448,7 @@ $('#rTipo').onclick=e=>{const b=e.target.closest('button');if(b)setTipo(b.datase
 $('#aReg').onclick=()=>{setTipo('tecnico');$('#fLogin').classList.add('hidden');$('#fReg').classList.remove('hidden')};
 $('#aPart').onclick=()=>{setTipo('particular');$('#fLogin').classList.add('hidden');$('#fReg').classList.remove('hidden')};
 $('#aLogin').onclick=()=>{$('#fReg').classList.add('hidden');$('#fLogin').classList.remove('hidden')};
+if(location.hash==='#registro')$('#aReg').click(); // viene de /tecnicos
 if(location.hash==='#admin'){$('#rAdminW').classList.remove('hidden');$('#fLogin').classList.add('hidden');$('#fReg').classList.remove('hidden')}
 $('#bLogin').onclick=async()=>{
   $('#eLogin').textContent='';
