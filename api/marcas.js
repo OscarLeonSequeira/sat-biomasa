@@ -1,11 +1,12 @@
-// Marcas: fabricantes de estufas, calderas y pellet. Cualquiera puede inscribir la suya desde /marcas;
+// Marcas: fabricantes y distribuidores de estufas, calderas, pellet, leña y astilla. Cualquiera puede inscribir la suya desde /marcas;
 // Óscar la revisa en su panel, la publica y marca hasta cuándo patrocina.
 import crypto from 'node:crypto';
-import base from './_marcas.json' with { type: 'json' };
 import { leer, guardar, borrar, listar, usuarioSesion, estado, json, limpio } from './_lib.js';
 import { avisarAdmin } from './_avisos.js';
 
-const TIPOS = ['estufas', 'calderas', 'pellet'];
+const TIPOS = ['estufas', 'calderas', 'pellet', 'lena', 'astilla'];
+const NOMBRES = { lena: 'leña' };
+const COMBUSTIBLES = ['pellet', 'lena', 'astilla'];
 const MAX_PENDIENTES = 300; // tope por si alguien llena el formulario con un robot
 const ruta = id => `marcas/${id}.json`;
 const HOY = () => new Date().toISOString().slice(0, 10);
@@ -13,22 +14,15 @@ const patrocina = m => m.estado === 'publicada' && !!m.patrocinaHasta && m.patro
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Lo que ven los técnicos: nunca el CIF, el email ni la persona de contacto
-const VISIBLES = ['id', 'marca', 'tipos', 'empresa', 'lugar', 'tel', 'telSat', 'web', 'zona', 'nota', 'enplus', 'humedad', 'ceniza', 'pci'];
-const visible = m => ({ ...Object.fromEntries(VISIBLES.map(k => [k, m[k]])), inscrita: true, patrocina: patrocina(m) });
+const VISIBLES = ['id', 'marca', 'tipos', 'empresa', 'lugar', 'tel', 'telSat', 'web', 'zona', 'nota', 'madera', 'enplus', 'humedad', 'ceniza', 'pci'];
+const visible = m => ({ ...Object.fromEntries(VISIBLES.map(k => [k, m[k]])), patrocina: patrocina(m) });
 
 const todas = async () => (await Promise.all((await listar('marcas/')).map(leer))).filter(Boolean);
 
 let cache = { t: 0, lista: [] };
 async function publicadas() {
   if (Date.now() - cache.t < 60000) return cache.lista;
-  const suyas = (await todas()).filter(m => m.estado === 'publicada').map(visible);
-  // Si la marca se inscribe, manda lo que declara; se conserva el dato de placa que ya teníamos
-  const lista = suyas.map(m => {
-    const b = base.find(x => slug(x.marca) === slug(m.marca));
-    return b ? { ...m, placa: b.placa, busca: b.busca } : m;
-  });
-  const ya = new Set(suyas.map(m => slug(m.marca)));
-  lista.push(...base.filter(b => !ya.has(slug(b.marca))));
+  const lista = (await todas()).filter(m => m.estado === 'publicada').map(visible);
   lista.sort((a, b) => a.marca.localeCompare(b.marca, 'es'));
   cache = { t: Date.now(), lista };
   return lista;
@@ -50,8 +44,8 @@ async function inscribir(b, res) {
     lugar: limpio(b.lugar, 80), web: urlWeb(b.web), tel: limpio(b.tel, 30), telSat: limpio(b.telSat, 30),
     zona: limpio(b.zona, 120), nota: limpio(b.nota, 400), patrocinio: !!b.patrocinio,
   };
-  if (m.tipos.includes('pellet')) Object.assign(m, { enplus: limpio(b.enplus, 40), humedad: limpio(b.humedad, 30), ceniza: limpio(b.ceniza, 30), pci: limpio(b.pci, 30) });
-  if (!m.tipos.length) return json(res, 400, { error: 'Marca al menos una opción: estufas, calderas o pellet' });
+  if (m.tipos.some(t => COMBUSTIBLES.includes(t))) Object.assign(m, { madera: limpio(b.madera, 60), enplus: limpio(b.enplus, 40), humedad: limpio(b.humedad, 30), ceniza: limpio(b.ceniza, 30), pci: limpio(b.pci, 30) });
+  if (!m.tipos.length) return json(res, 400, { error: 'Marca al menos una opción: estufas, calderas, pellet, leña o astilla' });
   if (!slug(m.marca) || !m.empresa || !m.contacto || !m.telContacto) return json(res, 400, { error: 'Rellena la marca, la empresa, la persona de contacto y su teléfono' });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email)) return json(res, 400, { error: 'Email no válido' });
   if (m.web === null) return json(res, 400, { error: 'La dirección web no es válida' });
@@ -61,7 +55,7 @@ async function inscribir(b, res) {
   if (existentes.some(x => x.id === id)) return json(res, 409, { error: 'Ya tenemos la inscripción de esta marca con ese email. Si quieres cambiar algo, escríbenos por WhatsApp.' });
   if (existentes.filter(x => x.estado === 'pendiente').length >= MAX_PENDIENTES) return json(res, 503, { error: 'Ahora mismo no podemos recibir más inscripciones. Escríbenos por WhatsApp.' });
   await guardar(ruta(id), { id, ...m, estado: 'pendiente', fecha: new Date().toISOString(), patrocinaHasta: null });
-  await avisarAdmin({ titulo: m.patrocinio ? 'Una marca quiere patrocinar' : 'Nueva marca inscrita', texto: [m.marca, m.empresa, m.tipos.join(', ')].filter(Boolean).join(' · '), url: '/#panel' });
+  await avisarAdmin({ titulo: m.patrocinio ? 'Una marca quiere patrocinar' : 'Nueva marca inscrita', texto: [m.marca, m.empresa, m.tipos.map(t => NOMBRES[t] || t).join(', ')].filter(Boolean).join(' · '), url: '/#panel' });
   return json(res, 200, { ok: true });
 }
 

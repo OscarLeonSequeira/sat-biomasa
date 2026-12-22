@@ -270,7 +270,7 @@ footer a{color:inherit}
       <div class="err" id="eLogin"></div>
       <p>¿Aún no tienes cuenta? <button class="link" id="aReg">Regístrate como servicio técnico</button><br><small>15 días gratis desde que verificamos tu empresa. Después, 4,99 € al mes (IVA incluido).</small></p>
       <p class="partic"><b>¿Eres particular?</b> Encuentra un servicio técnico de biomasa en tu provincia. <button class="link" id="aPart">Regístrate gratis</button></p>
-      <p class="partic"><b>¿Fabricas o distribuyes estufas, calderas o pellet?</b> <a class="link" href="/marcas">Inscribe tu marca</a></p>
+      <p class="partic"><b>¿Fabricas o distribuyes estufas, calderas, pellet, leña o astilla?</b> <a class="link" href="/marcas">Inscribe tu marca</a></p>
       <p><small>¿Has olvidado la contraseña? Escríbenos por WhatsApp al 626 323 901 y te damos una nueva.</small></p>
     </div>
     <div id="fReg" class="hidden"><h2>Crear cuenta</h2>
@@ -333,8 +333,8 @@ footer a{color:inherit}
 </section>
 
 <section id="vMarcas" class="hidden">
-<div class="cab"><div class="w"><h1>Marcas</h1><p>Quién fabrica cada estufa, caldera o pellet y cómo contactar.</p></div></div>
-<header><div class="w"><div class="filters" id="mf"><button data-t="estufas" class="on">Estufas y calderas</button><button data-t="pellet">Pellet</button></div></div></header>
+<div class="cab"><div class="w"><h1>Marcas</h1><p>Fabricantes y distribuidores de estufas, calderas y combustible, y cómo contactar.</p></div></div>
+<header><div class="w"><div class="filters" id="mf"><button data-t="estufas" class="on">Estufas y calderas</button><button data-t="pellet">Pellet</button><button data-t="lena">Leña</button><button data-t="astilla">Astilla</button></div></div></header>
 <main><div id="mList">Cargando…</div></main>
 </section>
 
@@ -594,6 +594,7 @@ function cargarDocs(){
 
 // ---------- Marcas ----------
 let FAB=null,mt='estufas';
+const TIPO_M={estufas:'Estufas',calderas:'Calderas',pellet:'Pellet',lena:'Leña',astilla:'Astilla'},esEquipo=m=>m.tipos.some(t=>t==='estufas'||t==='calderas');
 const slugM=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const tel34=s=>{const n=(s||'').replace(/[^\d+]/g,'').replace(/^00/,'+');return n?(n[0]==='+'?n:'+34'+n):''};
 const esWeb=w=>/^https?:\/\//.test(w||'');
@@ -604,27 +605,28 @@ async function cargarMarcas(){
 }
 function fichaMarca(m,enPagina){
   const k=ALIAS[slugM(m.marca)]||slugM(m.marca),n=MARCAS[k]||0;
-  const dat=[['Empresa',m.empresa],['Sede',m.lugar],['Placa',m.placa],['Se vende en',m.zona],['ENplus declarado',m.enplus],['Humedad',m.humedad],['Ceniza',m.ceniza],['Poder calorífico',m.pci]].filter(x=>x[1]);
+  const dat=[['Empresa',m.empresa],['Sede',m.lugar],['Se vende en',m.zona],['Madera',m.madera],['Certificado declarado',m.enplus],['Humedad',m.humedad],['Ceniza',m.ceniza],['Poder calorífico',m.pci]].filter(x=>x[1]);
   const llama=(t,x)=>x?'<a class="sec" href="tel:'+tel34(x)+'">'+t+' '+esc(x)+'</a>':'';
   return '<div class="tec'+(m.patrocina?' publi':'')+'">'+(m.patrocina?'<span class="tag">Publicidad</span>':'')+(enPagina?'':'<h3>'+esc(m.marca)+'</h3>')+(m.nota?'<p class="meta">'+esc(m.nota)+'</p>':'')+
     (dat.length?'<dl class="dat">'+dat.map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('')+'</dl>':'')+
     '<div class="acc">'+(!enPagina&&n?'<a href="#" data-vermarca="'+esc(k)+'">Ver '+n+' documento'+(n===1?'':'s')+'</a>':'')+llama('Servicio técnico',m.telSat)+llama('Llamar',m.tel)+
     (esWeb(m.web)?'<a class="sec" href="'+esc(m.web)+'" target="_blank" rel="noopener nofollow'+(m.patrocina?' sponsored':'')+'">Web</a>':'')+
-    (m.busca?'<button data-busca="'+esc(m.busca)+'">Fichas de su placa</button>':'')+'</div>'+
-    '<p class="meta" style="margin:10px 0 0">'+(m.inscrita?'Datos facilitados por la marca.':'Datos públicos revisados el '+fmt(m.revisado)+(esWeb(m.fuente)?' (<a href="'+esc(m.fuente)+'" target="_blank" rel="noopener">fuente</a>)':'')+'. La marca no está inscrita.')+'</p></div>';
+    '</div>'+
+    '<p class="meta" style="margin:10px 0 0">Datos facilitados por la marca.</p></div>';
 }
 function cabMarca(k){
   if(k==='genericas')return '';
-  const m=(FAB||[]).find(x=>(ALIAS[slugM(x.marca)]||slugM(x.marca))===k&&x.tipos.some(t=>t!=='pellet'));
+  const m=(FAB||[]).find(x=>(ALIAS[slugM(x.marca)]||slugM(x.marca))===k&&esEquipo(x));
   return (m?fichaMarca(m,true):'')+'<div class="aviso">¿Tienes un manual o una receta de '+esc(nomMarca(k))+' que falte? '+(ME.tipo==='empleado'?'Pásaselo a tu empresa para que lo aporte.':'<button class="link" data-aportar="'+esc(nomMarca(k))+'">Apórtalo y gana días gratis</button>')+' · <a class="link" href="https://nuevasenergias.es/busqueda?controller=search&s='+encodeURIComponent(nomMarca(k))+'&utm_source=satbiomasa" target="_blank" rel="noopener">Buscar recambios</a></div>';
 }
 function pintarMarcas(){
   if(!FAB)return;
-  const l=FAB.filter(m=>mt==='pellet'?m.tipos.includes('pellet'):m.tipos.some(t=>t!=='pellet')),pub=l.filter(m=>m.patrocina),resto=l.filter(m=>!m.patrocina);
+  const l=FAB.filter(m=>mt==='estufas'?esEquipo(m):m.tipos.includes(mt)),pub=l.filter(m=>m.patrocina),resto=l.filter(m=>!m.patrocina);
   $('#mList').innerHTML=(pub.length?'<h2 class="grupo">Patrocinadores</h2>'+pub.map(m=>fichaMarca(m)).join('')+'<h2 class="grupo">Todas</h2>':'')+resto.map(m=>fichaMarca(m)).join('')+
+    (l.length?'':'<div class="tec"><h3>Todavía no hay marcas de '+(mt==='estufas'?'estufas o calderas':TIPO_M[mt].toLowerCase())+'</h3><p class="meta" style="margin:0">¿Fabricas o distribuyes? Inscribe tu marca y la verán los técnicos.</p><div class="acc"><a href="/marcas">Inscribir mi marca</a></div></div>')+
     (mt==='pellet'?'<div class="aviso"><b>Antes de fiarte del sello:</b> comprueba que el saco lleva el número de ENplus y búscalo en <a href="https://enplus-pellets.eu/" target="_blank" rel="noopener">enplus-pellets.eu</a>.<br><b>Si deja mucha ceniza o escoria:</b> limpia brasero e intercambiador, revisa juntas y salida de humos, y prueba con otro saco antes de tocar parámetros. <button class="link" data-busca="escoria">Ver fichas sobre escoria</button></div>'
-      :'<button class="btn sec" data-todas>Ver todas las marcas con documentación</button>')+
-    '<p class="meta" style="margin-top:16px">¿Eres fabricante o distribuidor? <a class="link" href="/marcas">Inscribe tu marca</a></p>';
+      :mt==='estufas'?'<button class="btn sec" data-todas>Ver marcas con documentación técnica</button>':'')+
+    (l.length?'<p class="meta" style="margin-top:16px">¿Eres fabricante o distribuidor? <a class="link" href="/marcas">Inscribe tu marca</a></p>':'');
 }
 $('#bMarcas').onclick=()=>{show('vMarcas');cargarMarcas()};
 $('#mf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mt=b.dataset.t;document.querySelectorAll('#mf button').forEach(x=>x.classList.toggle('on',x===b));pintarMarcas()});
@@ -638,10 +640,10 @@ async function cargarMarcasAdmin(){
   let l;try{l=(await api('/api/marcas?todos=1')).marcas}catch(e){$('#marcasAdmin').innerHTML='<p class="err">Marcas: '+esc(e.message)+'</p>';return}
   const pend=l.filter(m=>m.estado==='pendiente').length;
   $('#bAdmin').setAttribute('aria-label',pend?'Panel, '+pend+' marcas por revisar':'Panel');$('#bAdmin').classList.toggle('avisa',!!pend);
-  $('#marcasAdmin').innerHTML='<details style="margin:0 0 14px"'+(pend?' open':'')+'><summary style="cursor:pointer;font-weight:600">Marcas inscritas ('+l.length+')'+(pend?' · '+pend+' por revisar':'')+'</summary><p class="meta">Enlace para enviar a las marcas: <b>'+esc(location.origin)+'/marcas</b></p>'+l.map(m=>{
+  $('#marcasAdmin').innerHTML='<details style="margin:0 0 14px"'+(pend||$('#marcasAdmin details[open]')?' open':'')+'><summary style="cursor:pointer;font-weight:600">Marcas inscritas ('+l.length+')'+(pend?' · '+pend+' por revisar':'')+'</summary><p class="meta">Enlace para enviar a las marcas: <b>'+esc(location.origin)+'/marcas</b></p>'+l.map(m=>{
     const wa=tel34(m.telContacto).replace('+','');
     return '<div class="u" data-mid="'+esc(m.id)+'"><b>'+esc(m.marca)+'</b> · '+esc(m.empresa)+' <span class="st '+CLS_M[m.estado]+'">'+EST_M[m.estado]+'</span> '+(m.patrocina?'<span class="st prueba">Patrocina hasta '+fmt(m.patrocinaHasta)+'</span>':m.patrocinio?'<span class="st pendiente">Quiere patrocinar</span>':'')+
-      '<div class="meta">'+esc(m.tipos.join(', '))+' · '+esc(m.contacto)+' · '+esc(m.telContacto)+' · '+esc(m.email)+(m.cif?' · CIF '+esc(m.cif):'')+' · '+fmt(m.fecha)+'<br>'+[['Sede',m.lugar],['Web',m.web],['Tel.',m.tel],['SAT',m.telSat],['Zona',m.zona],['ENplus',m.enplus],['Humedad',m.humedad],['Ceniza',m.ceniza],['Poder calorífico',m.pci],['Descripción',m.nota]].filter(x=>x[1]).map(x=>x[0]+': '+esc(x[1])).join(' · ')+'</div>'+
+      '<div class="meta">'+esc(m.tipos.map(t=>TIPO_M[t]||t).join(', '))+' · '+esc(m.contacto)+' · '+esc(m.telContacto)+' · '+esc(m.email)+(m.cif?' · CIF '+esc(m.cif):'')+' · '+fmt(m.fecha)+'<br>'+[['Sede',m.lugar],['Web',m.web],['Tel.',m.tel],['SAT',m.telSat],['Zona',m.zona],['Madera',m.madera],['Certificado',m.enplus],['Humedad',m.humedad],['Ceniza',m.ceniza],['Poder calorífico',m.pci],['Descripción',m.nota]].filter(x=>x[1]).map(x=>x[0]+': '+esc(x[1])).join(' · ')+'</div>'+
       '<div class="acc">'+(m.estado==='publicada'?'<button data-ma="ocultar">Ocultar</button><input type="date" aria-label="Patrocina hasta" value="'+esc(m.patrocinaHasta||'')+'"><button data-ma="patrocinio">Guardar patrocinio</button>':'<button class="p" data-ma="publicar">Publicar</button>')+'<button data-ma="borrar">Borrar</button>'+(wa?'<a class="link" style="font-size:13px;align-self:center" href="https://wa.me/'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</div></div>'}).join('')+'</details>';
 }
 $('#marcasAdmin').addEventListener('click',async e=>{
