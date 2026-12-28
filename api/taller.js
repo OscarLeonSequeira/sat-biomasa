@@ -229,6 +229,20 @@ export default async function handler(req, res) {
       return json(res, 200, { ok: true, visita: v });
     }
 
+    // Cambiar solo el día y la hora: no toca el parte ni nada que haya guardado el empleado mientras tanto
+    if (b.accion === 'mover') {
+      const v = items[limpio(b.id, 40)];
+      if (!v || v.k !== 'visita') return json(res, 404, { error: 'Visita no encontrada' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(b.fecha) || isNaN(new Date(b.fecha))) return json(res, 400, { error: 'Elige el día de la visita' });
+      const m = items[v.mid], unAno = f => { const o = { h: { k: 'maquina' } }; proxima(o, { ...v, fecha: f, mid: 'h' }); return o.h.proxima; };
+      // Si la próxima revisión salió de la fecha antigua, se vuelve a calcular con las visitas hechas de esa máquina
+      const recalcular = v.hecha && v.fecha && m?.proxima && m.proxima === unAno(v.fecha);
+      v.fecha = b.fecha; v.hora = /^\d{2}:\d{2}$/.test(b.hora) ? b.hora : ''; v.editado = Date.now();
+      if (recalcular) { m.proxima = ''; for (const x of Object.values(items)) if (x.k === 'visita' && x.mid === v.mid) proxima(items, x); }
+      await guardarTodo(u.id, items);
+      return json(res, 200, { ok: true, items });
+    }
+
     if (b.accion === 'guardar') {
       const it = b.item || {};
       if (!CAMPOS[it.k]) return json(res, 400, { error: 'Tipo no válido' });
