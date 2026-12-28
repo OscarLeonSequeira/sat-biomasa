@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import {
   leer, guardar, borrar, listar, rutaUser, hashPass, publico, estado,
-  usuarioSesion, json, limpio, PRECIOS, PRECIO_EMPLEADO,
+  usuarioSesion, json, limpio, PRECIOS, PRECIO_EMPLEADO, PROVINCIAS, idDe, rutaCorreo, emailOcupado,
 } from './_lib.js';
 import { borrarSubs } from './_avisos.js';
 
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     const u = await leer(rutaUser(limpio(b.id, 40)));
     if (!u) return json(res, 404, { error: 'Técnico no encontrado' });
     const ahora = new Date().toISOString();
-    let extra = {};
+    let extra = {}, correoViejo = null;
 
     switch (b.accion) {
       case 'verificar': u.verificado = ahora; break; // empieza la prueba de 15 días
@@ -68,9 +68,33 @@ export default async function handler(req, res) {
         extra = { nueva };
         break;
       }
+      case 'editar': {
+        if (u.tipo === 'empleado') return json(res, 400, { error: 'Los empleados los gestiona su empresa' });
+        const particular = u.tipo === 'particular';
+        const d = Object.fromEntries((particular ? ['nombre', 'tel', 'provincia'] : ['nombre', 'empresa', 'cif', 'registro', 'tel', 'provincia']).map(k => [k, limpio(b[k])]));
+        const email = limpio(b.email).toLowerCase();
+        if (!d.nombre) return json(res, 400, { error: 'Pon el nombre' });
+        if (!particular && !u.admin && !d.empresa) return json(res, 400, { error: 'Pon la empresa' });
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(res, 400, { error: 'Email no válido' });
+        if (d.provincia !== (u.provincia || '') && !PROVINCIAS.includes(d.provincia)) return json(res, 400, { error: 'Elige una provincia' });
+        if (idDe(email) !== idDe(u.email)) {
+          const otro = await emailOcupado(email);
+          if (otro && otro !== u.id) return json(res, 409, { error: 'Ya hay otra cuenta con ese email' });
+          if (idDe(u.email) !== u.id) correoViejo = rutaCorreo(u.email);
+          if (idDe(email) !== u.id) await guardar(rutaCorreo(email), { id: u.id });
+        }
+        if (u.publico) { // la ficha de la Red SAT sigue al cambio solo si repetía el dato antiguo
+          if ((u.publico.tel || '') === (u.tel || '')) u.publico.tel = d.tel;
+          const z = u.publico.zonas || [];
+          if (d.provincia && (u.provincia ? z.length === 1 && z[0] === u.provincia : !z.length)) u.publico.zonas = [d.provincia];
+        }
+        Object.assign(u, d, { email });
+        break;
+      }
       case 'borrar':
         if (u.admin) return json(res, 400, { error: 'No puedes borrar al administrador' });
         await borrar(rutaUser(u.id));
+        if (idDe(u.email) !== u.id) await borrar(rutaCorreo(u.email));
         await borrarSubs(u);
         if (u.cita) await borrar(`citas/${u.cita}.json`);
         return json(res, 200, { ok: true, borrado: u.id });
@@ -78,6 +102,7 @@ export default async function handler(req, res) {
         return json(res, 400, { error: 'Acción desconocida' });
     }
     await guardar(rutaUser(u.id), u);
+    if (correoViejo) await borrar(correoViejo);
     return json(res, 200, { user: publico(u), ...extra });
   } catch (e) {
     console.error(e);

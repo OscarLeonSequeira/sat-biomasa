@@ -4,7 +4,7 @@
 // Se guarda cifrado (AES-256-GCM) con una clave propia de cada técnico.
 import crypto from 'node:crypto';
 import { get, put } from '@vercel/blob';
-import { usuarioSesion, estado, json, limpio, leer, guardar, borrar, idDe, rutaUser, hashPass } from './_lib.js';
+import { usuarioSesion, estado, json, limpio, leer, guardar, borrar, idDe, emailOcupado, rutaUser, hashPass } from './_lib.js';
 import { cifrar, descifrar } from './_cifrado.js';
 import { todas, una, cambiar, quitar } from './_solicitudes.js';
 
@@ -151,7 +151,7 @@ export default async function handler(req, res) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !nombre) return json(res, 400, { error: 'Pon nombre y un email válido' });
       if ((u.empleados || []).length >= MAX_EMPLEADOS) return json(res, 400, { error: 'Máximo ' + MAX_EMPLEADOS + ' empleados' });
       const id = idDe(email);
-      if (await leer(rutaUser(id))) return json(res, 400, { error: 'Ese email ya tiene cuenta en SAT BIOMASA' });
+      if (await emailOcupado(email)) return json(res, 400, { error: 'Ese email ya tiene cuenta en SAT BIOMASA' });
       const pass = crypto.randomBytes(6).toString('base64url');
       const { salt, hash } = hashPass(pass);
       await guardar(rutaUser(id), { id, email, nombre, tipo: 'empleado', jefe: u.id, empresa: u.empresa, salt, hash, creado: new Date().toISOString() });

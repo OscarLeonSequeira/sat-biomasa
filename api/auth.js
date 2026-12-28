@@ -1,6 +1,6 @@
 // Registro, entrada, salida y datos del usuario actual.
 import {
-  leer, guardar, idDe, rutaUser, hashPass, passOk, publico,
+  guardar, idDe, buscarPorEmail, emailOcupado, rutaUser, hashPass, passOk, publico,
   cookieSesion, cookieFuera, usuarioSesion, conJefe, json, limpio, PROVINCIAS,
 } from './_lib.js';
 import { avisarAdmin } from './_avisos.js';
@@ -19,7 +19,7 @@ export default async function handler(req, res) {
 
     if (a === 'login') {
       const email = limpio(b.email).toLowerCase();
-      const u = email && await leer(rutaUser(idDe(email)));
+      const u = email && await buscarPorEmail(email);
       if (!u || !passOk(u, String(b.pass || ''))) return json(res, 401, { error: 'Email o contraseña incorrectos' });
       u.ultimoAcceso = new Date().toISOString();
       await guardar(rutaUser(u.id), u);
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
         return json(res, 400, { error: 'Rellena nombre, empresa, CIF/NIF, nº de registro o carné RITE y teléfono' });
       if (!b.acepto) return json(res, 400, { error: 'Debes aceptar las condiciones y la política de privacidad' });
       const id = idDe(email);
-      if (await leer(rutaUser(id))) return json(res, 409, { error: 'Ya hay una cuenta con ese email. Entra con tu contraseña.' });
+      if (await emailOcupado(email)) return json(res, 409, { error: 'Ya hay una cuenta con ese email. Entra con tu contraseña.' });
       const ahora = new Date().toISOString();
       const u = {
         id, email, tipo, ...datos, ...hashPass(pass), creado: ahora, ultimoAcceso: ahora,

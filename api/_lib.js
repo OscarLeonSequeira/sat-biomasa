@@ -34,6 +34,20 @@ export async function listar(prefix) {
 // ---------- Usuarios ----------
 export const idDe = email => crypto.createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 24);
 export const rutaUser = id => `users/${id}.json`;
+// El id sale del email del alta y no cambia. Si Óscar corrige el email, correos/<hash del nuevo>.json apunta a la cuenta.
+export const rutaCorreo = email => `correos/${idDe(email)}.json`;
+export async function buscarPorEmail(email) {
+  const u = await leer(rutaUser(idDe(email)));
+  if (u && idDe(u.email) === u.id) return u;
+  const c = await leer(rutaCorreo(email));
+  const v = c && await leer(rutaUser(c.id));
+  return v && idDe(v.email) === idDe(email) ? v : null;
+}
+// Id de la cuenta que ocupa ese email (también si fue su email de alta), o null si está libre
+export async function emailOcupado(email) {
+  if (await leer(rutaUser(idDe(email)))) return idDe(email);
+  return (await buscarPorEmail(email))?.id || null;
+}
 export function hashPass(pass, salt = crypto.randomBytes(16).toString('hex')) {
   return { salt, hash: crypto.scryptSync(pass, salt, 64).toString('hex') };
 }
