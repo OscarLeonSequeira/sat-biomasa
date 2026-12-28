@@ -155,6 +155,8 @@ a.src .i{width:18px;height:18px}
 .res span{font-size:13px;color:var(--mut)}
 .u{padding:14px 15px}
 .u .acc{margin-top:12px}
+.editar{border-top:1px solid var(--line);margin-top:14px}.editar .rej{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}.editar .meta{margin:12px 0 0}
+.u .editar select{width:100%;height:auto;min-height:48px;padding:11px 13px;font-size:16px;font-weight:400}
 .u .acc button,.u select{border:1px solid #c5ccd6;background:#fff;border-radius:var(--r2);height:38px;padding:0 12px;font-size:14px;font-weight:600;width:auto}
 .u .acc button:hover{background:var(--bg)}
 .u .acc button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -1153,6 +1155,20 @@ $('#fa').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 async function cargarUsers(){
   try{const j=await api('/api/admin');USERS=j.users;pintarUsers()}catch(e){$('#usuarios').textContent=e.message}
 }
+const EDITAR='<button data-a="editar">Editar datos</button>';
+function formEditar(u){
+  const c=(k,t,tipo)=>'<div><label for="ed-'+k+'-'+u.id+'">'+t+'</label><input id="ed-'+k+'-'+u.id+'" type="'+(tipo||'text')+'" name="'+k+'" maxlength="120" value="'+esc(u[k]||'')+'"></div>';
+  const provs=u.provincia&&!PROV.includes(u.provincia)?[u.provincia,...PROV]:PROV;
+  return '<form class="editar" novalidate><div class="rej">'+c('nombre','Nombre')+(u.tipo==='particular'?'':c('empresa','Empresa')+c('cif','CIF/NIF')+c('registro','Registro/RITE'))+c('tel','Teléfono','tel')+c('email','Email','email')+
+    '<div><label for="ed-prov-'+u.id+'">Provincia</label><select id="ed-prov-'+u.id+'" name="provincia"><option value="">Elige provincia…</option>'+provs.map(p=>'<option'+(p===u.provincia?' selected':'')+'>'+esc(p)+'</option>').join('')+'</select></div></div>'+
+    '<p class="meta">Si cambias el email, el cliente entrará con el nuevo y con su misma contraseña.</p><div class="err" role="alert"></div><div class="acc"><button class="p" type="submit">Guardar cambios</button><button type="button" data-a="cancelar">Cancelar</button></div></form>';
+}
+$('#usuarios').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,id=f.closest('.u').dataset.id,b=f.querySelector('[type=submit]');
+  f.querySelector('.err').textContent='';b.disabled=true;
+  try{const j=await api('/api/admin',{...Object.fromEntries(new FormData(f)),id,accion:'editar'});USERS=USERS.map(u=>u.id===id?j.user:u);pintarUsers()}
+  catch(err){f.querySelector('.err').textContent=err.message;b.disabled=false}
+});
 function pintarUsers(){
   const tec=USERS.filter(u=>!u.admin&&u.tipo!=='particular');
   const cnt=k=>tec.filter(u=>u.estado===k).length;
@@ -1167,13 +1183,13 @@ function pintarUsers(){
     return '<div class="u" data-id="'+u.id+'"><div><b>'+esc(u.nombre||u.email)+'</b> · '+esc(u.empresa||'')+' <span class="st '+u.estado+'">'+ESTADO[u.estado]+(u.hasta&&u.estado!=='admin'&&u.estado!=='gratis'?' · hasta '+fmt(u.hasta):'')+'</span></div>'+
       '<div class="meta">'+esc(u.email)+' · Tel. '+esc(u.tel||'—')+' · '+esc(u.provincia||'—')+'<br>CIF '+esc(u.cif||'—')+' · Registro/RITE '+esc(u.registro||'—')+' · Alta '+fmt(u.creado)+' · Último acceso '+fmt(u.ultimoAcceso)+((u.empleados||[]).length?' · <b>'+u.empleados.length+' empleado'+(u.empleados.length>1?'s':'')+'</b>':'')+'</div>'+
       (h?'<div class="hist">'+h+'</div>':'')+
-      (u.admin?'':u.tipo==='particular'?'<div class="acc"><button data-a="password">Nueva contraseña</button>'+(u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+'<button data-a="borrar">Borrar</button></div>':'<div class="acc">'+
+      (u.admin?'<div class="acc">'+EDITAR+'</div>':u.tipo==='particular'?'<div class="acc">'+EDITAR+'<button data-a="password">Nueva contraseña</button>'+(u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+'<button data-a="borrar">Borrar</button></div>':'<div class="acc">'+
         (u.verificado?'':'<button class="p" data-a="verificar">Verificar (empieza la prueba)</button>')+
         '<select data-forma><option>Bizum</option><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option></select>'+
         '<button class="p" data-a="pago" data-t="mes">+1 mes ('+eur(4.99+(u.empleados||[]).length)+')</button><button class="p" data-a="pago" data-t="anio">+1 año ('+eur(49.9+9.9*(u.empleados||[]).length)+')</button>'+
         '<button data-a="regalo">Regalar 10 días</button>'+((u.historial||[]).length?'<button data-a="deshacer">Deshacer último</button>':'')+
         (u.gratis?'<button data-a="quitarGratis">Quitar acceso gratis</button>':'<button data-a="gratis">Acceso gratis permanente</button>')+
-        '<button data-a="password">Nueva contraseña</button>'+
+        EDITAR+'<button data-a="password">Nueva contraseña</button>'+
         (u.bloqueado?'<button data-a="desbloquear">Desbloquear</button>':'<button data-a="bloquear">Bloquear</button>')+
         '<button data-a="borrar">Borrar</button>'+
         (wa?'<a class="link" style="font-size:13px;align-self:center" href="https://wa.me/34'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+
@@ -1183,6 +1199,9 @@ function pintarUsers(){
 $('#usuarios').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   const box=b.closest('.u'),id=box.dataset.id,accion=b.dataset.a;
+  if(accion==='cancelar')return b.closest('form').remove();
+  if(accion==='editar'){const f=box.querySelector('form.editar');if(f)return f.remove();
+    box.insertAdjacentHTML('beforeend',formEditar(USERS.find(u=>u.id===id)));box.querySelector('form.editar input').focus();return}
   if(accion==='borrar'&&!confirm('¿Borrar esta cuenta y todos sus datos? No se puede deshacer.'))return;
   b.disabled=true;
   try{
