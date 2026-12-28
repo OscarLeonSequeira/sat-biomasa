@@ -233,6 +233,19 @@ footer a{color:inherit}
 }
 @media (min-width:900px) and (max-width:1100px){#nav button{padding:0 9px}.util button{padding:0 7px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* Parte de trabajo para ver, guardar en PDF o imprimir */
+body.viendoParte{overflow:hidden}
+#parteVer{position:fixed;inset:0;z-index:1000;overflow:auto;background:#fff;color:#111}
+#parteVer .barra{position:sticky;top:0;display:flex;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#1d2024}
+#parteVer .barra button{min-height:44px;padding:8px 14px;border:0;border-radius:9px;font:inherit;font-weight:700;background:#fff;color:#111;cursor:pointer}
+#parteVer .hoja{max-width:760px;margin:20px auto;padding:0 16px 30px}
+#parteVer h1{font-size:20px;margin:0;color:#111}
+#parteVer table{width:100%;border-collapse:collapse;margin:14px 0}
+#parteVer th{text-align:left;width:32%;vertical-align:top;padding:6px;border-bottom:1px solid #ddd;font-size:13px;color:#555}
+#parteVer td{padding:6px;border-bottom:1px solid #ddd}
+#parteVer img.f{width:48%;margin:1%;border-radius:6px}
+#parteVer img.firma{max-width:320px;width:100%;height:auto;border:1px solid #ccc;border-radius:6px}
+@media print{body.viendoParte{overflow:visible;background:#fff;padding:0}body.viendoParte>*:not(#parteVer){display:none!important}#parteVer{position:static;overflow:visible}#parteVer .barra{display:none}}
 </style>
 </head>
 <body>
@@ -812,7 +825,7 @@ function abrirParte(id){
   if(!box){fichaCli(v.cid);$('#tEdit').insertAdjacentHTML('beforeend','<div id="parte-'+esc(id)+'"></div>');box=$('#parte-'+id)}
   if(box.innerHTML){box.innerHTML='';return}
   const p=v.parte||{},c=TI[v.cid]||{};
-  box.innerHTML='<form class="tform" data-parteform="'+esc(id)+'" onsubmit="return false"><h3 style="margin:10px 0 0">Parte de trabajo</h3>'+
+  box.innerHTML='<form class="tform" data-parteform="'+esc(id)+'" onsubmit="return false"><div class="sub" style="margin:10px 0 0"><h3>Parte de trabajo</h3><button class="link" type="button" data-acc="salirParte" data-id="'+esc(id)+'">← Volver</button></div>'+
     '<label>Trabajo realizado</label><textarea name="trabajo" rows="3">'+esc(p.trabajo||'')+'</textarea>'+
     '<label>Piezas cambiadas</label><textarea name="piezas" rows="2">'+esc(v.piezas||'')+'</textarea>'+
     '<label>Fotos ('+(p.fotos||[]).length+'/4)</label><div class="fotos">'+(p.fotos||[]).map(f=>'<a target="_blank" href="/api/taller?foto='+f+'&v='+esc(id)+'"><img src="/api/taller?foto='+f+'&v='+esc(id)+'"></a>').join('')+'</div>'+
@@ -855,6 +868,9 @@ async function accionTaller(acc,id,el){
   if(acc==='limpiarFirma'){const cv=el.closest('form').querySelector('canvas');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._firmado=false;return}
   if(acc==='refirmar'){TI[id].parte.firma='';$('#parte-'+id).innerHTML='';return abrirParte(id)}
   if(acc==='pdf')return pdfParte(id);
+  if(acc==='salirParte'){const f=el.closest('form');
+    if(([...f.elements].some(x=>/^(TEXTAREA|INPUT)$/.test(x.tagName)&&x.type!=='file'&&x.value!==x.defaultValue)||f.querySelector('canvas')?._firmado)&&!confirm('¿Salir sin guardar los cambios del parte?'))return;
+    $('#parte-'+id).innerHTML='';window.scrollTo(0,0);return}
   if(acc==='cerrarParte'||acc==='guardarParte'){
     const f=el.closest('form'),cv=f.querySelector('canvas'),p=TI[id].parte||{};
     const firma=cv?(cv._firmado?cv.toDataURL('image/png'):''):(p.firma||'');
@@ -953,17 +969,23 @@ async function accionPeticion(acc,id,el){
 }
 function pdfParte(id){
   const v=TI[id],p=v.parte||{},c=TI[v.cid]||{},m=TI[v.mid]||{};
-  const w=window.open('','_blank');if(!w)return alert('Permite las ventanas emergentes para ver el PDF');
   const fila=(a,b)=>b?'<tr><th>'+a+'</th><td>'+esc(b).replace(/\n/g,'<br>')+'</td></tr>':'';
-  w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Parte '+esc(c.nombre||'')+' '+esc(v.fecha||'')+'</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin:14px 0}th{text-align:left;width:32%;vertical-align:top;padding:6px;border-bottom:1px solid #ddd;font-size:13px;color:#555}td{padding:6px;border-bottom:1px solid #ddd}img.f{width:48%;margin:1%;border-radius:6px}.firma{max-width:320px;border:1px solid #ccc;border-radius:6px}@media print{button{display:none}}</style></head><body>'+
+  $('#parteVer')?.remove();
+  const d=document.createElement('div');d.id='parteVer';
+  d.innerHTML='<div class="barra"><button type="button" class="volver">← Volver</button><button type="button" class="imp">Guardar PDF / Imprimir</button></div><div class="hoja">'+
     '<h1>Parte de trabajo</h1><p>'+esc(ME.empresa||ME.jefeEmpresa||'')+'</p><table>'+
     fila('Fecha',fmt(v.fecha)+(v.hora?' '+v.hora:''))+fila('Cliente',c.nombre)+fila('Dirección',dirCli(c))+fila('Teléfono',c.telefono)+
     fila('Máquina',[m.tipo,m.marca,m.modelo].filter(Boolean).join(' '))+fila('Nº de serie',m.serie)+fila('Tipo de visita',v.tipo)+
     fila('Trabajo realizado',p.trabajo)+fila('Piezas',v.piezas)+fila('Importe',v.importe?v.importe+' €':'')+fila('Técnico',p.por)+fila('Próxima revisión',m.proxima?fmt(m.proxima):'')+'</table>'+
     ((p.fotos||[]).length?'<div>'+p.fotos.map(f=>'<img class="f" src="'+location.origin+'/api/taller?foto='+f+'&v='+id+'">').join('')+'</div>':'')+
-    (p.firma?'<p>Firma del cliente'+(p.firmante?' ('+esc(p.firmante)+')':'')+':</p><img class="firma" src="'+p.firma+'">':'')+
-    '<p><button onclick="print()">Guardar como PDF / Imprimir</button></p></body></html>');
-  w.document.close();
+    (p.firma?'<p>Firma del cliente'+(p.firmante?' ('+esc(p.firmante)+')':'')+':</p><img class="firma" src="'+p.firma+'">':'')+'</div>';
+  // Se abre dentro de la app (no en otra ventana): en la app instalada no habría forma de volver
+  const tit=document.title;document.title='Parte '+(c.nombre||'')+' '+(v.fecha||''); // nombre del PDF
+  document.body.appendChild(d);document.body.classList.add('viendoParte');
+  history.pushState({parte:id},''); // el botón atrás del móvil también cierra el parte
+  addEventListener('popstate',()=>{d.remove();document.title=tit;document.body.classList.remove('viendoParte')},{once:true});
+  d.querySelector('.volver').onclick=()=>history.back();
+  d.querySelector('.imp').onclick=()=>print();
 }
 // ----- Equipo -----
 function pintarEquipo(){
